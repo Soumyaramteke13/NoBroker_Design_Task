@@ -1,0 +1,1537 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Neighbourhood borrowing app prototype</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --page:#2e2e2e; --ink:#151515; --ink2:#444; --muted:#666666; --line:#ececea;
+  --surface:#f4f4f2; --white:#fff; --accent:#93b9ff; --accent-soft:#eaf1ff; --dark:#252525; --side:#93b9ff;
+  --amber-bg:#fdf2de; --amber:#8a5a0b; --red-bg:#fde6e6; --red:#a12c2c; --green-bg:#e4edff; --green:#2452ad;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%}
+body{background:var(--page);font-family:'Plus Jakarta Sans',system-ui,-apple-system,sans-serif;color:#e6e6e6;overflow:hidden;-webkit-font-smoothing:antialiased}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
+input,textarea{font:inherit;color:inherit}
+
+/* Stage */
+.stage{height:100vh;display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:56px;padding:0 40px}
+.side{max-width:290px;max-height:92vh;overflow-y:auto;scrollbar-width:none}
+.side::-webkit-scrollbar{display:none}
+.side.left{justify-self:end}
+.side.right{justify-self:start}
+.brand{font-size:15px;font-weight:600;color:#fff;margin-bottom:4px}
+.brand-sub{font-size:13px;color:#9a9a9a;margin-bottom:26px;line-height:1.5}
+.navgroup{margin-bottom:22px}
+.navgroup h4{font-size:12px;font-weight:600;color:#a3a3a3;margin-bottom:8px;letter-spacing:.01em}
+.navlink{display:flex;align-items:center;gap:10px;width:100%;text-align:left;padding:7px 10px;border-radius:10px;font-size:13.5px;color:#b9b9b9}
+.navlink:hover{background:#383838;color:#fff}
+.navlink.on{background:#3d3d3d;color:#fff}
+.navlink .n{width:20px;font-size:11.5px;color:#a0a0a0}
+.navlink.on .n{color:var(--side)}
+.note-stage{font-size:12px;color:#a3a3a3;margin-bottom:6px}
+.note-title{font-size:20px;font-weight:600;color:#fff;margin-bottom:18px;line-height:1.3}
+.note-label{font-size:12px;color:#a3a3a3;margin:18px 0 6px}
+.note-need{font-size:14px;color:#e2e2e2;line-height:1.5}
+.note-list{list-style:none}
+.note-list li{font-size:13.5px;color:#cfcfcf;line-height:1.5;padding:7px 0 7px 16px;position:relative;border-top:1px solid #3a3a3a}
+.note-list li:before{content:"";position:absolute;left:0;top:15px;width:6px;height:6px;border-radius:3px;background:var(--side)}
+.demo{margin-top:22px;padding:16px;border-radius:18px;background:#383838}
+.demo p{font-size:12px;color:#b8b8b8;margin-bottom:10px}
+.demo button{display:block;width:100%;text-align:left;padding:10px 12px;border-radius:12px;background:#444;color:#eee;font-size:13px;margin-top:6px}
+.demo button:hover{background:#4e4e4e}
+.demo button.pri{background:var(--side);color:var(--ink)}
+body.shot,body.shot html{background:transparent}
+body.shot .side{display:none}
+body.shot .stage{display:block;padding:0;height:auto}
+body.shot .device{box-shadow:none}
+body.shot .device-wrap{position:fixed;left:0;top:0;zoom:1!important}
+body.shot .view.enter{animation:none}
+@media (max-width:1180px){.side{display:none}.stage{grid-template-columns:1fr}.device-wrap{justify-self:center}}
+
+/* Device */
+.device-wrap{width:414px;height:868px}
+.device{width:414px;height:868px;border-radius:64px;background:#0b0b0b;padding:12px;position:relative;box-shadow:0 0 0 2px #4b4b4b,0 0 0 3px #222,0 50px 90px rgba(0,0,0,.5)}
+.screen{width:390px;height:844px;border-radius:52px;overflow:hidden;background:#fff;position:relative;color:var(--ink)}
+.island{position:absolute;top:11px;left:50%;transform:translateX(-50%);width:122px;height:35px;background:#000;border-radius:20px;z-index:90}
+.statusbar{position:absolute;top:0;left:0;right:0;height:50px;display:flex;justify-content:space-between;align-items:center;padding:4px 30px 0 44px;font-weight:600;font-size:15.5px;z-index:80;pointer-events:none}
+.statusbar .icons{display:flex;gap:6px;align-items:center}
+.homebar{position:absolute;bottom:8px;left:50%;transform:translateX(-50%);width:136px;height:5px;border-radius:3px;background:#111;z-index:95}
+#view{position:absolute;inset:0}
+.view{position:absolute;inset:0;display:flex;flex-direction:column;background:#fff}
+.view.enter{animation:enter .28s ease}
+@keyframes enter{from{opacity:0;transform:translateX(14px)}to{opacity:1;transform:none}}
+.scroll{flex:1;overflow-y:auto;padding-top:54px;padding-bottom:130px;scrollbar-width:none}
+.scroll::-webkit-scrollbar{display:none}
+.scroll.nopad-top{padding-top:0}
+
+/* Type and layout */
+h1{font-size:27px;line-height:1.2;font-weight:600;letter-spacing:-.02em}
+h2{font-size:18px;font-weight:600;letter-spacing:-.01em}
+h3{font-size:15.5px;font-weight:600}
+.sub{font-size:14px;color:var(--muted);line-height:1.5}
+.small{font-size:12.5px;color:var(--muted)}
+.px{padding-left:20px;padding-right:20px}
+.row{display:flex;align-items:center}
+.col{display:flex;flex-direction:column}
+.between{justify-content:space-between}
+.g4{gap:4px}.g6{gap:6px}.g8{gap:8px}.g10{gap:10px}.g12{gap:12px}.g16{gap:16px}
+.mt4{margin-top:4px}.mt8{margin-top:8px}.mt12{margin-top:12px}.mt16{margin-top:16px}.mt20{margin-top:20px}.mt24{margin-top:24px}.mt28{margin-top:28px}
+.grow{flex:1;min-width:0}
+.bold{font-weight:600}
+.ellipsis{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.divider{height:1px;background:var(--line);margin:14px 0}
+
+/* Header */
+.topbar{display:flex;align-items:center;justify-content:space-between;padding:6px 20px 10px;gap:12px;min-height:56px;margin-top:48px;flex:none}
+.topbar .ttl{font-size:17px;font-weight:600;flex:1;text-align:center}
+.iconbtn{width:44px;height:44px;border-radius:22px;background:var(--surface);display:grid;place-items:center;flex:none;position:relative}
+.iconbtn.white{background:#fff;box-shadow:0 4px 14px rgba(0,0,0,.08)}
+.iconbtn.sm{width:34px;height:34px}
+.iconbtn .ndot{position:absolute;top:11px;right:12px;width:8px;height:8px;border-radius:4px;background:#e5484d;border:2px solid var(--surface)}
+.spacer44{width:44px;flex:none}
+.avatar{width:44px;height:44px;border-radius:22px;display:grid;place-items:center;font-weight:600;font-size:14px;background:#e9e2d6;flex:none}
+.avatar.sm{width:36px;height:36px;font-size:12.5px}
+.avatar.lg{width:56px;height:56px;font-size:17px}
+
+/* Buttons */
+.btn{height:56px;border-radius:28px;background:var(--dark);color:#fff;font-size:15.5px;font-weight:600;padding:0 26px;display:inline-flex;align-items:center;justify-content:center;gap:8px;white-space:nowrap;transition:transform .1s,opacity .2s}
+.btn:active{transform:scale(.98)}
+.btn.accent{background:var(--accent);color:var(--ink)}
+.btn.ghost{background:var(--surface);color:var(--ink)}
+.btn.outline{background:#fff;color:var(--ink);box-shadow:inset 0 0 0 1.5px var(--line)}
+.btn.block{width:100%}
+.btn.sm{height:44px;font-size:14px;padding:0 18px}
+.btn[disabled]{opacity:.32;pointer-events:none}
+.link{font-size:14px;font-weight:600;color:var(--ink);display:inline-flex;align-items:center;gap:4px}
+.link.muted{color:var(--muted);font-weight:500}
+.link.u{text-decoration:underline;text-underline-offset:3px}
+
+/* Search */
+.searchrow{display:flex;gap:10px}
+.search{flex:1;height:54px;border-radius:27px;background:var(--surface);display:flex;align-items:center;gap:10px;padding:0 18px;color:var(--muted);font-size:14.5px;cursor:text}
+.search input{border:0;background:none;outline:none;flex:1;font-size:15px;color:var(--ink);min-width:0}
+.sqbtn{width:54px;height:54px;border-radius:20px;background:var(--dark);color:#fff;display:grid;place-items:center;flex:none;position:relative}
+.sqbtn .cnt{position:absolute;top:-4px;right:-4px;width:20px;height:20px;border-radius:10px;background:var(--accent);color:var(--ink);font-size:11px;font-weight:700;display:grid;place-items:center}
+
+/* Chips */
+.hs{display:flex;gap:10px;overflow-x:auto;padding:0 20px;scrollbar-width:none}
+.hs::-webkit-scrollbar{display:none}
+.chip{height:42px;padding:0 16px;border-radius:21px;background:var(--surface);display:inline-flex;align-items:center;gap:8px;font-size:14px;font-weight:500;white-space:nowrap;flex:none;color:var(--ink)}
+.chip.on{background:var(--dark);color:#fff}
+.chip.lime{background:var(--accent)}
+.chip.sm{height:36px;font-size:13px;padding:0 14px}
+.chip.outline{background:#fff;box-shadow:inset 0 0 0 1.5px var(--line)}
+.chip.outline.on{background:var(--dark);color:#fff;box-shadow:none}
+
+/* Section header */
+.sechead{display:flex;justify-content:space-between;align-items:center;padding:0 20px;margin:28px 0 14px}
+
+/* Media placeholder */
+.media{background-size:cover;background-position:center;position:relative;overflow:hidden}
+.ph{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;color:rgba(0,0,0,.28);font-size:11.5px;font-weight:500}
+.ph.sm span{display:none}
+
+/* Item card (vertical) */
+.icard{width:176px;flex:none;cursor:pointer}
+.icard .media{height:156px;border-radius:24px}
+.heart{position:absolute;top:10px;right:10px;width:34px;height:34px;border-radius:17px;background:rgba(255,255,255,.92);display:grid;place-items:center;color:var(--ink);z-index:2}
+.heart.on{color:#e5484d}
+.heart.on svg{fill:#e5484d}
+.icard .name{font-size:14.5px;font-weight:600;margin-top:10px;line-height:1.3;display:-webkit-box;-webkit-line-clamp:1;-webkit-box-orient:vertical;overflow:hidden}
+.meta{display:flex;align-items:center;gap:4px;font-size:12.5px;color:var(--muted)}
+.price{font-size:15px;font-weight:700}
+.price small{font-size:12px;font-weight:500;color:var(--muted)}
+.rating{display:inline-flex;align-items:center;gap:3px;font-size:12.5px;font-weight:600}
+.rating svg{color:#f2b400;fill:#f2b400}
+.rating span{color:var(--muted);font-weight:500}
+.avail{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:500}
+.dot{width:7px;height:7px;border-radius:4px;flex:none}
+.dot.now{background:#58b21d}.dot.later{background:#e7a23a}.dot.busy{background:#c9c9c9}
+.distpill{position:absolute;left:10px;bottom:10px;height:26px;padding:0 10px;border-radius:13px;background:rgba(255,255,255,.94);font-size:11.5px;font-weight:600;display:inline-flex;align-items:center;gap:4px;color:var(--ink)}
+
+/* List card */
+.lcard{display:flex;gap:14px;padding:10px;border-radius:26px;background:#fff;box-shadow:inset 0 0 0 1.5px var(--line);cursor:pointer}
+.lcard .media{width:112px;height:124px;border-radius:20px;flex:none}
+.lcard .body{flex:1;min-width:0;display:flex;flex-direction:column;justify-content:space-between;padding:4px 4px 4px 0}
+.lcard .name{font-size:15px;font-weight:600;line-height:1.3}
+
+/* Cards */
+.card{background:var(--surface);border-radius:24px;padding:18px}
+.card.white{background:#fff;box-shadow:inset 0 0 0 1.5px var(--line)}
+.card.dark{background:var(--dark);color:#fff}
+.card.lime{background:var(--accent-soft)}
+.kv{display:flex;justify-content:space-between;align-items:baseline;font-size:14.5px;padding:7px 0;gap:12px}
+.kv .k{color:var(--ink2)}
+.kv .v{font-weight:600;text-align:right}
+.kv.total{font-size:17px;padding-top:12px}
+.kv.total .k{color:var(--ink);font-weight:600}
+
+/* Badges */
+.badge{display:inline-flex;align-items:center;gap:6px;height:28px;padding:0 11px;border-radius:14px;font-size:12.5px;font-weight:600;white-space:nowrap}
+.b-ok{background:var(--green-bg);color:var(--green)}
+.b-wait{background:var(--amber-bg);color:var(--amber)}
+.b-bad{background:var(--red-bg);color:var(--red)}
+.b-mute{background:#efefef;color:#666}
+.b-dark{background:var(--dark);color:#fff}
+.b-lime{background:var(--accent);color:var(--ink)}
+
+/* Tab bar */
+.tabbar{position:absolute;left:16px;right:16px;bottom:28px;height:70px;background:var(--dark);border-radius:35px;display:flex;align-items:center;justify-content:space-between;padding:0 11px;z-index:30;box-shadow:0 14px 34px rgba(0,0,0,.22)}
+.tab{height:50px;min-width:50px;border-radius:25px;display:flex;align-items:center;justify-content:center;gap:8px;color:#9b9b9b;transition:all .2s}
+.tab.on{background:var(--accent);color:var(--ink);padding:0 18px;font-weight:600;font-size:14px}
+.tab:not(.on):hover{color:#fff}
+.floatpill{position:absolute;left:50%;transform:translateX(-50%);bottom:112px;height:44px;padding:0 18px;border-radius:22px;background:var(--dark);color:#fff;font-size:14px;font-weight:600;display:inline-flex;align-items:center;gap:8px;z-index:31;box-shadow:0 10px 24px rgba(0,0,0,.2)}
+
+/* Action bar */
+.actionbar{position:absolute;left:0;right:0;bottom:0;padding:14px 20px 34px;background:#fff;box-shadow:0 -1px 0 var(--line);display:flex;gap:12px;align-items:center;z-index:30}
+.actionbar.col{flex-direction:column;align-items:stretch}
+
+/* Hero */
+.hero{border-radius:28px;background:var(--dark);color:#fff;padding:22px;position:relative;overflow:hidden}
+.hero h2{font-size:21px;line-height:1.25;max-width:260px}
+.hero p{font-size:13.5px;color:rgba(255,255,255,.65);margin-top:8px;max-width:260px;line-height:1.45}
+.hero .btn{margin-top:16px;height:44px;font-size:14px;padding:0 18px}
+.hero .art{position:absolute;right:-26px;top:22px;width:150px;height:150px;border-radius:75px;background:#2c2c2c;display:grid;place-items:center;color:#5e5e5e}
+.hero .art:before{content:"";position:absolute;inset:-18px;border-radius:50%;border:1.5px dashed #3c3c3c}
+
+/* Calendar */
+.cal{padding:4px 0}
+.calhead{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}
+.calhead b{font-size:16px;font-weight:600}
+.wk,.days{display:grid;grid-template-columns:repeat(7,1fr);gap:5px}
+.wk span{text-align:center;font-size:12px;color:var(--muted);padding-bottom:6px}
+.d{height:42px;font-size:14.5px;font-weight:500;display:grid;place-items:center;position:relative;border-radius:12px}
+.d.past{color:#cdcdcd;cursor:default}
+.d.na{color:#8a8a8a;text-decoration:line-through;background:repeating-linear-gradient(135deg,#f0f0ee 0 4px,#fafaf9 4px 8px)}
+.d.pend{color:var(--amber);background:var(--amber-bg);box-shadow:inset 0 0 0 1.5px #a5741c}
+.d.blk{color:#fff;background:#5c5c5c}
+.d.mid{background:var(--accent-soft)}
+.d.sel{background:var(--dark);color:#fff;font-weight:600}
+.d.today:after{content:"";position:absolute;bottom:6px;width:4px;height:4px;border-radius:2px;background:currentColor}
+.legend{display:flex;flex-wrap:wrap;gap:8px 16px;margin-top:14px}
+.legend span{display:inline-flex;align-items:center;gap:6px;font-size:12px;color:var(--ink2)}
+.legend i{width:14px;height:14px;border-radius:4px;display:inline-block}
+
+/* Sheets */
+.scrim{position:absolute;inset:0;background:rgba(0,0,0,.38);z-index:60;animation:fade .2s}
+.sheet{position:absolute;left:0;right:0;bottom:0;background:#fff;border-radius:34px 34px 0 0;padding:10px 20px 34px;z-index:61;max-height:88%;overflow-y:auto;animation:up .3s cubic-bezier(.2,.8,.2,1);scrollbar-width:none}
+.grab{width:40px;height:5px;border-radius:3px;background:#ddd;margin:0 auto 16px}
+@keyframes up{from{transform:translateY(100%)}to{transform:none}}
+@keyframes fade{from{opacity:0}to{opacity:1}}
+
+/* Toast */
+#toast{position:absolute;top:56px;left:16px;right:16px;z-index:100;pointer-events:none}
+.toast{background:var(--accent);color:var(--ink);border-radius:22px;padding:14px 16px;font-size:13.5px;display:flex;gap:12px;align-items:center;box-shadow:0 14px 30px rgba(0,0,0,.25);animation:drop .35s cubic-bezier(.2,.8,.2,1)}
+.toast .ti{width:32px;height:32px;border-radius:16px;background:#fff;color:var(--ink);display:grid;place-items:center;flex:none}
+@keyframes drop{from{opacity:0;transform:translateY(-16px)}to{opacity:1;transform:none}}
+
+/* Timeline */
+.tl{position:relative}
+.tstep{display:flex;gap:14px;position:relative;padding-bottom:18px}
+.tstep:last-child{padding-bottom:0}
+.tstep:not(:last-child):before{content:"";position:absolute;left:13px;top:30px;bottom:2px;width:2px;background:var(--line)}
+.tstep.done:not(:last-child):before{background:var(--dark)}
+.tdot{width:28px;height:28px;border-radius:14px;flex:none;display:grid;place-items:center;background:#fff;box-shadow:inset 0 0 0 2px var(--line);color:var(--ink)}
+.tstep.done .tdot{background:var(--dark);box-shadow:none;color:#fff}
+.tstep.now .tdot{background:var(--accent);box-shadow:none;color:var(--ink)}
+.tstep.now .tdot:after{content:"";width:8px;height:8px;border-radius:4px;background:var(--ink)}
+.tstep .tt{font-size:14.5px;font-weight:600;padding-top:4px}
+.tstep .td{font-size:12.5px;color:var(--muted);margin-top:2px;line-height:1.45}
+.tstep.todo .tt{color:var(--muted);font-weight:500}
+
+/* Checklist and photos */
+.check{display:flex;gap:12px;align-items:center;padding:14px 0;border-bottom:1px solid var(--line);font-size:14.5px;cursor:pointer;width:100%;text-align:left}
+.check:last-child{border-bottom:0}
+.box{width:26px;height:26px;border-radius:9px;box-shadow:inset 0 0 0 2px #d4d4d4;display:grid;place-items:center;flex:none;color:#fff}
+.check.on .box{background:var(--dark);box-shadow:none}
+.slots{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+.slot{aspect-ratio:1;border-radius:18px;border:1.5px dashed #cdcdcd;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;color:var(--muted);font-size:11px}
+.slot.done{border:0;background:var(--accent-soft);color:var(--green)}
+
+/* Forms */
+.field{background:var(--surface);border-radius:20px;padding:12px 16px}
+.field label{display:block;font-size:12.5px;color:var(--muted);margin-bottom:4px}
+.field input,.field textarea{border:0;background:none;outline:none;width:100%;font-size:15.5px;color:var(--ink);resize:none}
+.field textarea{min-height:64px;line-height:1.45}
+.field input::placeholder,.field textarea::placeholder,.search input::placeholder{color:#6e6e6e}
+.seg{display:flex;background:var(--surface);border-radius:22px;padding:4px}
+.seg button{flex:1;height:42px;border-radius:18px;font-size:14px;font-weight:500;color:var(--ink2)}
+.seg button.on{background:#fff;color:var(--ink);font-weight:600;box-shadow:0 2px 8px rgba(0,0,0,.07)}
+.stepper{display:flex;align-items:center;gap:14px}
+.stepper button{width:40px;height:40px;border-radius:20px;background:#fff;box-shadow:inset 0 0 0 1.5px var(--line);display:grid;place-items:center}
+.stepper b{min-width:64px;text-align:center;font-size:17px}
+.switch{width:50px;height:30px;border-radius:15px;background:#d9d9d9;position:relative;flex:none;transition:background .2s}
+.switch:after{content:"";position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:12px;background:#fff;transition:left .2s;box-shadow:0 1px 3px rgba(0,0,0,.2)}
+.switch.on{background:var(--dark)}
+.switch.on:after{left:23px}
+.opt{display:flex;gap:14px;align-items:center;padding:16px;border-radius:22px;background:#fff;box-shadow:inset 0 0 0 1.5px var(--line);width:100%;text-align:left}
+.opt.on{box-shadow:inset 0 0 0 2px var(--dark)}
+.radio{width:22px;height:22px;border-radius:11px;box-shadow:inset 0 0 0 2px #cfcfcf;flex:none}
+.opt.on .radio{box-shadow:inset 0 0 0 7px var(--dark)}
+.progress{height:6px;border-radius:3px;background:var(--line);overflow:hidden}
+.progress i{display:block;height:100%;background:var(--dark);border-radius:3px;transition:width .3s}
+.card.dark .progress{background:rgba(255,255,255,.14)}
+.card.dark .progress i{background:var(--accent)}
+
+/* Map */
+.map{position:relative;border-radius:24px;overflow:hidden;background:
+ linear-gradient(90deg,transparent 46%,#fff 46%,#fff 50%,transparent 50%),
+ linear-gradient(0deg,transparent 34%,#fff 34%,#fff 37%,transparent 37%),
+ linear-gradient(0deg,transparent 72%,#fff 72%,#fff 74%,transparent 74%),
+ linear-gradient(32deg,transparent 58%,#fff 58%,#fff 61%,transparent 61%),
+ linear-gradient(90deg,transparent 14%,#fff 14%,#fff 16%,transparent 16%),
+ radial-gradient(circle at 82% 22%,#d6e4ec 0 46px,transparent 47px),
+ radial-gradient(circle at 16% 84%,#dfe9d4 0 34px,transparent 35px),
+ #eceee8}
+.map .area{position:absolute;width:120px;height:120px;border-radius:60px;background:rgba(147,185,255,.3);box-shadow:inset 0 0 0 2px rgba(60,110,210,.45);transform:translate(-50%,-50%)}
+.earn{overflow:hidden;border-radius:28px;background:var(--dark);color:#fff;position:relative}
+.earn-track{display:flex;transition:transform .6s cubic-bezier(.4,0,.2,1)}
+.earn-slide{flex:0 0 100%;padding:22px 22px 40px}
+.earn-dots{position:absolute;left:22px;bottom:18px;display:flex;gap:6px}
+.earn-dots i{width:6px;height:6px;border-radius:3px;background:rgba(255,255,255,.2);transition:all .3s}
+.earn-dots i.on{width:18px;background:var(--accent)}
+.amt{display:inline-flex;align-items:center;gap:2px;font-size:17px;font-weight:700;background:#fff;border-radius:14px;padding:0 10px;height:40px;box-shadow:inset 0 0 0 1.5px var(--line)}
+.amt input{width:52px;border:0;outline:none;background:none;font-size:17px;font-weight:700;text-align:center;-moz-appearance:textfield}
+.amt input::-webkit-outer-spin-button,.amt input::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
+.stepper.tight{gap:8px}
+.map .pin{position:absolute;transform:translate(-50%,-100%);background:#fff;color:var(--ink);font-size:12px;font-weight:600;padding:6px 10px;border-radius:14px;white-space:nowrap;box-shadow:0 6px 14px rgba(0,0,0,.2);cursor:pointer}
+.map .pin.on{background:var(--accent);color:var(--ink)}
+.map .me{position:absolute;width:18px;height:18px;border-radius:9px;background:#2f6fe4;border:3px solid #fff;box-shadow:0 0 0 8px rgba(47,111,228,.18);transform:translate(-50%,-50%)}
+.map .home{position:absolute;transform:translate(-50%,-100%);width:40px;height:40px;border-radius:20px 20px 20px 4px;background:var(--accent);color:var(--ink);display:grid;place-items:center;rotate:-45deg}
+.map .home svg{rotate:45deg}
+
+/* Gallery */
+.gallery{height:360px;position:relative}
+.gallery .media{position:absolute;inset:0;border-radius:0 0 34px 34px}
+.gallery .over{position:absolute;top:54px;left:20px;right:20px;display:flex;justify-content:space-between;z-index:3}
+.thumbs{position:absolute;left:20px;right:20px;bottom:18px;display:flex;gap:8px;padding:8px;border-radius:22px;background:rgba(255,255,255,.55);backdrop-filter:blur(10px);z-index:3}
+.thumbs .media{position:relative;inset:auto;width:56px;height:56px;border-radius:14px;flex:none}
+.thumbs .more{width:56px;height:56px;border-radius:14px;background:rgba(0,0,0,.62);color:#fff;display:grid;place-items:center;font-size:13px;font-weight:600}
+
+/* Misc */
+.iconcircle{width:44px;height:44px;border-radius:22px;display:grid;place-items:center;flex:none;background:var(--surface)}
+.iconcircle.lime{background:var(--accent);color:var(--ink)}
+.iconcircle.dark{background:var(--dark);color:var(--accent)}
+.bigcheck{width:84px;height:84px;border-radius:42px;background:var(--accent);color:var(--ink);display:grid;place-items:center;margin:0 auto}
+.tagrow{display:flex;flex-wrap:wrap;gap:8px}
+.stars{display:flex;gap:8px;justify-content:center}
+.stars button svg{color:#d6d6d6}
+.stars button.on svg{color:#f2b400;fill:#f2b400}
+.listrow{display:flex;align-items:center;gap:14px;padding:14px 0;border-bottom:1px solid var(--line);width:100%;text-align:left}
+.listrow:last-child{border-bottom:0}
+.spinner{width:44px;height:44px;border-radius:22px;border:4px solid var(--line);border-top-color:var(--dark);animation:spin .8s linear infinite;margin:0 auto}
+@keyframes spin{to{transform:rotate(360deg)}}
+.empty{text-align:center;padding:40px 30px}
+.ownercard{display:flex;gap:14px;align-items:center}
+.verified{display:inline-flex;align-items:center;gap:4px;font-size:12px;font-weight:600;color:var(--green)}
+.statgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.stat{background:#fff;border-radius:18px;padding:12px;text-align:center}
+.stat b{display:block;font-size:17px}
+.stat span{font-size:11.5px;color:var(--muted)}
+.actiongrid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.actiontile{background:var(--surface);border-radius:22px;padding:16px;text-align:left;display:flex;flex-direction:column;gap:12px;font-size:14px;font-weight:600}
+.actiontile .iconcircle{background:#fff;width:40px;height:40px}
+.notice{display:flex;gap:12px;padding:14px 16px;border-radius:20px;font-size:13.5px;line-height:1.45;align-items:flex-start}
+.notice.amber{background:var(--amber-bg);color:#6b4708}
+.notice.lime{background:var(--accent-soft);color:#1f3f80}
+.notice.grey{background:var(--surface);color:var(--ink2)}
+.notice.red{background:var(--red-bg);color:var(--red)}
+.notice svg{flex:none;margin-top:1px}
+
+/* ---------- Accessibility (WCAG 2.2 AA) ---------- */
+/* 2.4.7 / 2.4.13: a clear keyboard focus ring on every control, visible on light and dark surfaces */
+:focus-visible{outline:3px solid #2f6fe4;outline-offset:2px}
+.screen :focus:not(:focus-visible){outline:none}
+/* Titles receive focus only so screen readers start there; they are not controls, so no ring */
+[tabindex="-1"]:focus{outline:none}
+.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+/* Cards: one real button (the item name) whose hit area covers the card, so the save button is not nested inside it */
+.icard,.lcard{position:relative}
+.stretch{all:unset;cursor:pointer;display:block}
+.stretch::after{content:"";position:absolute;inset:0;border-radius:24px;z-index:1}
+.stretch:focus-visible{outline:none}
+.stretch:focus-visible::after{outline:3px solid #2f6fe4;outline-offset:2px}
+.card-over{position:relative;margin-top:-156px;height:156px;pointer-events:none;z-index:2}
+.card-over .heart{pointer-events:auto}
+.lcard .heart{z-index:2}
+.search.as-btn{border:0;text-align:left;width:100%}
+.clearbtn{width:32px;height:32px;border-radius:16px;display:grid;place-items:center;flex:none}
+/* 2.2.2: the earnings carousel can be paused and each slide picked */
+.earn-ctrl{position:absolute;right:12px;bottom:8px;display:flex;align-items:center;gap:2px}
+.earn-ctrl button{width:32px;height:32px;border-radius:16px;display:grid;place-items:center;color:#fff}
+.earn-dots button{width:24px;height:24px;display:grid;place-items:center;padding:0}
+.earn-dots button i{width:6px;height:6px;border-radius:3px;background:rgba(255,255,255,.35);transition:all .3s;display:block}
+.earn-dots button.on i{width:18px;background:var(--accent)}
+/* 2.3.3: respect reduced motion */
+@media (prefers-reduced-motion: reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="stage">
+  <nav class="side left" id="sideLeft" aria-label="Prototype screens"></nav>
+  <div class="device-wrap" id="deviceWrap">
+    <div class="device">
+      <div class="screen" id="screen" role="region" aria-label="App prototype">
+        <div class="island" aria-hidden="true"></div>
+        <div class="statusbar" aria-hidden="true">
+          <span>9:41</span>
+          <span class="icons">
+            <svg width="18" height="12" viewBox="0 0 18 12"><rect x="0" y="8" width="3" height="4" rx="1" fill="currentColor"/><rect x="5" y="5.5" width="3" height="6.5" rx="1" fill="currentColor"/><rect x="10" y="3" width="3" height="9" rx="1" fill="currentColor"/><rect x="15" y="0" width="3" height="12" rx="1" fill="currentColor"/></svg>
+            <svg width="16" height="12" viewBox="0 0 16 12"><path d="M8 11.5 5.6 9a3.4 3.4 0 0 1 4.8 0zM3.4 6.8a6.5 6.5 0 0 1 9.2 0l-1.3 1.3a4.6 4.6 0 0 0-6.6 0zM1.2 4.6a9.6 9.6 0 0 1 13.6 0l-1.3 1.3a7.7 7.7 0 0 0-11 0z" fill="currentColor"/></svg>
+            <svg width="27" height="13" viewBox="0 0 27 13"><rect x=".5" y=".5" width="23" height="12" rx="3.5" stroke="currentColor" opacity=".4" fill="none"/><rect x="2" y="2" width="20" height="9" rx="2" fill="currentColor"/><path d="M25 4.5v4c.8-.3 1.3-1.1 1.3-2s-.5-1.7-1.3-2z" fill="currentColor" opacity=".4"/></svg>
+          </span>
+        </div>
+        <div id="view"></div>
+        <div id="sheetLayer"></div>
+        <div id="toast" role="status" aria-live="polite"></div>
+        <div class="homebar" aria-hidden="true"></div>
+      </div>
+    </div>
+  </div>
+  <aside class="side right" id="sideRight"></aside>
+</div>
+
+<script>
+/* ---------------------------------------------------------------
+   Product images: set img to a file path (for example 'images/v1.jpg')
+   and the placeholder is replaced automatically.
+---------------------------------------------------------------- */
+const OWNERS = {
+  o1:{name:'Ananya Mehta', first:'Ananya', ini:'AM', rating:4.9, lends:41, since:'2023', resp:'Usually replies within 2 hours', color:'#f1dcc8'},
+  o2:{name:'Karan Shah', first:'Karan', ini:'KS', rating:4.6, lends:18, since:'2024', resp:'Usually replies within 5 hours', color:'#d7e4f0'},
+  o3:{name:'Meera Iyer', first:'Meera', ini:'MI', rating:4.9, lends:23, since:'2022', resp:'Usually replies within 1 hour', color:'#dfe9d2'},
+  o4:{name:'Farhan Qureshi', first:'Farhan', ini:'FQ', rating:4.5, lends:9, since:'2025', resp:'Usually replies within 6 hours', color:'#ece0f0'},
+  o5:{name:'Sneha Pillai', first:'Sneha', ini:'SP', rating:4.8, lends:15, since:'2024', resp:'Usually replies within 3 hours', color:'#f3e6c9'},
+};
+const ITEMS = [
+  {id:'v1', name:'Dyson V8 cordless vacuum', cat:'Cleaning', kw:'vacuum cleaner dyson cordless', price:100, deposit:200, dist:0.4, area:'Hiranandani Gardens', rating:4.8, reviews:32, owner:'o1', status:'now', availText:'Available now', condition:'Good', condNote:'Light scuffs on the body. Suction and battery work well, about 30 minutes per charge.', included:['Charger','Crevice nozzle','Brush nozzle','Wall mount'], rules:['Return with the dust bin emptied','Pickup only, 9 am to 8 pm','Do not use on wet surfaces'], maxDays:4, blocked:[3,4], booked:[9,10,11], pending:[13], tint:'#ecefe6', img:''},
+  {id:'v2', name:'Philips wet and dry vacuum', cat:'Cleaning', kw:'vacuum cleaner philips wet dry', price:80, deposit:150, dist:0.9, area:'Powai Vihar', rating:4.6, reviews:18, owner:'o2', status:'now', availText:'Available now', condition:'Good', condNote:'Works well on floors and sofas. Small crack on the hose clip, does not affect use.', included:['Hose','Floor nozzle','Filter'], rules:['Empty the tank after use','Pickup after 6 pm on weekdays'], maxDays:3, blocked:[], booked:[14,15], pending:[], tint:'#e7ebf1', img:''},
+  {id:'v3', name:'Eureka Forbes canister vacuum', cat:'Cleaning', kw:'vacuum cleaner eureka canister', price:0, deposit:150, dist:1.3, area:'IIT Market', rating:4.9, reviews:11, owner:'o3', status:'later', availText:'From Mon, 7 Dec', condition:'Like new', condNote:'Used a handful of times. Comes in the original box.', included:['Hose','3 nozzles','Spare dust bag'], rules:['Return in the original box'], maxDays:2, blocked:[1,2,3,4,5,6], booked:[], pending:[], tint:'#efeae2', img:''},
+  {id:'v4', name:'Karcher handheld steam cleaner', cat:'Cleaning', kw:'vacuum steam cleaner karcher', price:120, deposit:250, dist:1.8, area:'Chandivali', rating:4.5, reviews:9, owner:'o4', status:'busy', availText:'Booked till Sun, 6 Dec', condition:'Good', condNote:'Heats up in 3 minutes. Descaled last month.', included:['Measuring jug','2 brushes'], rules:['Use distilled water only'], maxDays:3, blocked:[], booked:[1,2,3,4,5,6], pending:[], tint:'#e6efea', img:''},
+  {id:'v5', name:'Agaro robot vacuum', cat:'Cleaning', kw:'vacuum cleaner robot agaro', price:150, deposit:400, dist:2.4, area:'Kanjurmarg', rating:4.7, reviews:6, owner:'o5', status:'now', availText:'Available now', condition:'Like new', condNote:'Bought this year. App pairing works.', included:['Charging dock','Remote','Side brushes'], rules:['Do not run on carpets with tassels'], maxDays:5, blocked:[], booked:[], pending:[], tint:'#ebe8f1', img:''},
+  {id:'t1', name:'Bosch impact drill', cat:'Tools', kw:'drill machine bosch tools', price:60, deposit:200, dist:0.6, area:'Hiranandani Gardens', rating:4.9, reviews:27, owner:'o3', status:'now', availText:'Available now', condition:'Good', condNote:'Works perfectly. Bits included.', included:['Drill bit set','Side handle'], rules:['Wear safety glasses'], maxDays:3, blocked:[], booked:[], pending:[], tint:'#efece4', img:''},
+  {id:'t2', name:'Aluminium step ladder, 6 ft', cat:'Tools', kw:'ladder step aluminium', price:0, deposit:0, dist:0.3, area:'Lake Homes', rating:5.0, reviews:14, owner:'o5', status:'now', availText:'Available now', condition:'Good', condNote:'Sturdy, anti-slip feet in good shape.', included:[], rules:['Pickup only'], maxDays:3, blocked:[], booked:[], pending:[], tint:'#e9eef0', img:''},
+  {id:'k1', name:'Instant Pot, 6 litre', cat:'Kitchen', kw:'pressure cooker instant pot kitchen', price:70, deposit:150, dist:0.8, area:'Powai Vihar', rating:4.7, reviews:12, owner:'o2', status:'now', availText:'Available now', condition:'Like new', condNote:'Sealing ring replaced recently.', included:['Steam rack','Manual'], rules:['Return washed'], maxDays:4, blocked:[], booked:[], pending:[], tint:'#f0ebe5', img:''},
+  {id:'p1', name:'JBL party speaker', cat:'Party', kw:'speaker music party jbl', price:200, deposit:500, dist:1.1, area:'IIT Market', rating:4.8, reviews:21, owner:'o1', status:'later', availText:'From Wed, 9 Dec', condition:'Good', condNote:'Battery lasts around 10 hours.', included:['Charging cable'], rules:['Keep away from water'], maxDays:2, blocked:[1,2,3,4,5,6,7,8], booked:[], pending:[], tint:'#ebe9ef', img:''},
+  {id:'o1', name:'Four person camping tent', cat:'Outdoor', kw:'tent camping outdoor', price:150, deposit:300, dist:2.1, area:'Chandivali', rating:4.6, reviews:8, owner:'o4', status:'now', availText:'Available now', condition:'Good', condNote:'All poles and pegs present.', included:['Carry bag','Pegs','Rain fly'], rules:['Return dry'], maxDays:5, blocked:[], booked:[], pending:[], tint:'#e5eee4', img:''},
+];
+const CATS = [['All','grid'],['Cleaning','spark'],['Tools','wrench'],['Kitchen','pot'],['Party','music'],['Outdoor','tent']];
+// In-app today is Mon, 30 Nov 2026. Calendars show December, the next bookable month.
+// Day numbers are December dates; day 0 resolves to 30 Nov through Date overflow.
+const YEAR = 2026, MONTH = 11, TODAY = 0;
+const MONTH_NAME = 'December 2026', DAYS_IN_MONTH = 31;
+const SLOTS = [['morning','Morning','9 am to 12 pm'],['afternoon','Afternoon','12 to 4 pm'],['evening','Evening','4 to 8 pm']];
+
+/* ---------------- Icons ---------------- */
+const P = {
+  search:'<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>',
+  sliders:'<path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/>',
+  pin:'<path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/>',
+  star:'<path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8-4.3-4.1 5.9-.9z"/>',
+  heart:'<path d="M12 20s-7.5-4.6-7.5-10.2A4.2 4.2 0 0 1 12 7.3a4.2 4.2 0 0 1 7.5 2.5C19.5 15.4 12 20 12 20z"/>',
+  home:'<path d="M4 10.5 12 4l8 6.5V19a1.5 1.5 0 0 1-1.5 1.5H15v-6H9v6H5.5A1.5 1.5 0 0 1 4 19z"/>',
+  cal:'<rect x="4" y="5" width="16" height="16" rx="3"/><path d="M4 10h16M9 3v4M15 3v4"/>',
+  user:'<circle cx="12" cy="8" r="4"/><path d="M4.5 20.5c1.4-3.6 4.2-5.5 7.5-5.5s6.1 1.9 7.5 5.5"/>',
+  plus:'<path d="M12 5v14M5 12h14"/>',
+  minus:'<path d="M5 12h14"/>',
+  left:'<path d="m15 18-6-6 6-6"/>',
+  right:'<path d="m9 6 6 6-6 6"/>',
+  down:'<path d="m6 9 6 6 6-6"/>',
+  arrow:'<path d="M5 12h14M13 6l6 6-6 6"/>',
+  bell:'<path d="M6 16v-5a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 21h4"/>',
+  check:'<path d="m5 12.5 4.5 4.5L19 7.5"/>',
+  shield:'<path d="M12 3 5 6v5c0 4.5 3 8 7 10 4-2 7-5.5 7-10V6z"/><path d="m9 12 2 2 4-4"/>',
+  camera:'<path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/>',
+  clock:'<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>',
+  msg:'<path d="M5 5h14a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H9l-4 4V6a1 1 0 0 1 1-1z"/>',
+  phone:'<path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a1 1 0 0 1-1 1A16 16 0 0 1 4 5a1 1 0 0 1 1-1z"/>',
+  info:'<circle cx="12" cy="12" r="9"/><path d="M12 11v5"/><circle cx="12" cy="8" r=".6" fill="currentColor"/>',
+  x:'<path d="M6 6l12 12M18 6 6 18"/>',
+  image:'<rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="9" cy="10" r="2"/><path d="m21 16-5-5-9 9"/>',
+  map:'<path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2z"/><path d="M9 4v14M15 6v14"/>',
+  list:'<path d="M9 6h11M9 12h11M9 18h11"/><circle cx="4.5" cy="6" r="1" fill="currentColor"/><circle cx="4.5" cy="12" r="1" fill="currentColor"/><circle cx="4.5" cy="18" r="1" fill="currentColor"/>',
+  nav:'<path d="m4 11 16-7-7 16-2-7z"/>',
+  alert:'<path d="M12 4 2.5 20h19z"/><path d="M12 10v4"/><circle cx="12" cy="17" r=".6" fill="currentColor"/>',
+  lock:'<rect x="5" y="11" width="14" height="10" rx="2.5"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>',
+  box:'<path d="M4 8l8-4 8 4v8l-8 4-8-4z"/><path d="M4 8l8 4 8-4M12 12v8"/>',
+  ret:'<path d="M9 14 4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/>',
+  edit:'<path d="M4 20h4L19 9l-4-4L4 16z"/>',
+  wallet:'<rect x="3" y="6" width="18" height="14" rx="3"/><path d="M16 13.5h2M3 10h18"/>',
+  share:'<path d="M12 4v11M8 8l4-4 4 4M5 13v6h14v-6"/>',
+  flag:'<path d="M5 21V4h11l-2 4 2 4H5"/>',
+  grid:'<rect x="4" y="4" width="7" height="7" rx="2"/><rect x="13" y="4" width="7" height="7" rx="2"/><rect x="4" y="13" width="7" height="7" rx="2"/><rect x="13" y="13" width="7" height="7" rx="2"/>',
+  spark:'<path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z"/><path d="M19 16v4M17 18h4"/>',
+  wrench:'<path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.8-3.8a6 6 0 0 1-7.9 7.9l-6.9 6.9a2.1 2.1 0 0 1-3-3l6.9-6.9a6 6 0 0 1 7.9-7.9z"/>',
+  pot:'<path d="M3 11h18"/><path d="M19 11v7a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-7"/><path d="M9 7h6M12 4v3"/>',
+  music:'<path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/>',
+  tent:'<path d="M3.5 20 12 4l8.5 16"/><path d="M2 20h20"/><path d="M12 12l-3.5 8M12 12l3.5 8"/>',
+  pause:'<path d="M9 5v14M15 5v14"/>',
+  play:'<path d="M8 5.5v13l10.5-6.5z"/>',
+  ladder:'<path d="M8 3 5 21M16 3l3 18M7.4 8h9.2M6.6 13h10.8M5.8 18h12.4"/>',
+  hand:'<path d="M7 11V6a1.5 1.5 0 0 1 3 0v4M10 10V4.5a1.5 1.5 0 0 1 3 0V10M13 10V5.5a1.5 1.5 0 0 1 3 0V12M16 9.5a1.5 1.5 0 0 1 3 0V14a7 7 0 0 1-7 7h-1a6 6 0 0 1-5-2.7L3.5 14a1.5 1.5 0 0 1 2.5-1.7L7 14"/>',
+};
+function ic(n, s=20, cls=''){ return `<svg class="${cls}" aria-hidden="true" focusable="false" width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${P[n]||''}</svg>`; }
+
+/* ---------------- State ---------------- */
+const freshPk = () => ({photos:0, note:''});
+const S = {
+  screen:'onboard', history:[], sheet:null, enter:true,
+  itemId:'v1', q:'', cat:'All', view:'list',
+  f:{dist:3, maxPrice:200, freeOnly:false, availOnly:false, sort:'distance'},
+  saved:new Set(['v2']),
+  start:null, end:null, slot:'morning', calMsg:null, calErr:null, note:'',
+  stage:'none', payMethod:'upi',
+  pk:freshPk(), rt:freshPk(), waiting:null,
+  ext:null, extTo:null,
+  stars:0, tags:new Set(), reviewDone:false,
+  bkTab:'borrow', incoming:'pending',
+  lend:{name:'', cat:'Cleaning', photos:0, condition:'Good', working:'full', defects:'', included:new Set(['Charger']), mode:'fee', price:80, depositOn:true, deposit:200, maxDays:3, rules:new Set(['Return cleaned']), blocked:[7,8], area:'Hiranandani Gardens, Powai', slot:'evening', instr:''},
+};
+const cur = () => ITEMS.find(i=>i.id===S.itemId);
+const own = (it=cur()) => OWNERS[it.owner];
+const money = n => '₹' + n.toLocaleString('en-IN');
+const priceText = it => it.price ? `${money(it.price)}<small> /day</small>` : 'Free';
+const dt = d => new Date(YEAR,MONTH,d).toLocaleDateString('en-GB',{weekday:'short', day:'numeric', month:'short'}).replace(/^(\w+) /,'$1, ');
+// "Mon, 14 Dec" for one day, "Sat, 5 to Sun, 6 Dec" for a range
+function range(a, b){ if(!b || a===b) return dt(a); return `${dt(a).replace(/ \w+$/,'')} to ${dt(b)}`; }
+const dayCount = n => `${n} ${n>1?'days':'day'}`;
+const slotLabel = id => SLOTS.find(s=>s[0]===id);
+function days(){ return S.start ? (S.end||S.start) - S.start + 1 : 0; }
+function cost(){ const it=cur(); const n=days(); const fee=it.price*n; return {n, fee, dep:it.deposit, total:fee+it.deposit}; }
+function dayState(d, it=cur()){
+  if(d<TODAY) return 'past';
+  if(it.blocked.includes(d) || it.booked.includes(d)) return 'na';
+  if(it.pending.includes(d)) return 'pend';
+  return 'ok';
+}
+
+/* ---------------- Navigation ---------------- */
+function render(keep){
+  const v = document.getElementById('view');
+  const sc = v.querySelector('.scroll');
+  const top = keep && sc ? sc.scrollTop : 0;
+  const focusIdx = keep ? (S.returnFocus ?? focusIndex(v)) : -1;
+  S.returnFocus = undefined;
+  v.innerHTML = `<div class="view ${keep?'':'enter'}">${SCREENS[S.screen]()}</div>`;
+  if(keep) restoreFocus(v, focusIdx);
+  const sc2 = v.querySelector('.scroll'); if(sc2) sc2.scrollTop = top;
+  document.querySelector('.statusbar').style.color = S.screen==='onboard' ? '#fff' : 'var(--ink)';
+  a11y(v);
+  renderSheet(); renderSide();
+  // 2.4.3: after moving to a new screen, put focus on its title so keyboard and screen reader users start there
+  if(!keep && !S.sheet){
+    const h = v.querySelector('h1, .ttl:not(:empty)');
+    if(h){ h.setAttribute('tabindex','-1'); h.focus({preventScroll:true}); }
+  }
+}
+// Re-rendering replaces the markup, so remember which control had focus and put it back (2.4.3)
+const FOCUSABLE = 'button:not([disabled]),input,textarea,[tabindex]:not([tabindex="-1"])';
+function focusIndex(root){ return [...root.querySelectorAll(FOCUSABLE)].indexOf(document.activeElement); }
+function restoreFocus(root, i){ if(i<0) return false; const els=root.querySelectorAll(FOCUSABLE); const el=els[Math.min(i, els.length-1)]; if(el){ el.focus({preventScroll:true}); return true; } return false; }
+// Accessibility pass over freshly rendered markup (WCAG 1.3.1, 4.1.2)
+let fieldSeq = 0;
+function a11y(root){
+  // Toggle groups: chips in a group with a selected chip, segmented controls and option cards report their state
+  root.querySelectorAll('.chip').forEach(c=>{ if(c.tagName==='BUTTON' && c.parentElement.querySelector('.chip.on')) c.setAttribute('aria-pressed', c.classList.contains('on')); });
+  root.querySelectorAll('.seg button, button.opt').forEach(b=>b.setAttribute('aria-pressed', b.classList.contains('on')));
+  // Switches: role, state and a name taken from the label next to them
+  root.querySelectorAll('button.switch').forEach(b=>{
+    b.setAttribute('role','switch'); b.setAttribute('aria-checked', b.classList.contains('on'));
+    const lab = b.parentElement.querySelector('.bold'); if(lab) b.setAttribute('aria-label', lab.textContent.trim());
+  });
+  // Form fields: tie each visible label to its input
+  root.querySelectorAll('.field').forEach(f=>{
+    const l=f.querySelector('label'), c=f.querySelector('input,textarea');
+    if(l && c){ if(!c.id) c.id='fld'+(++fieldSeq); l.htmlFor=c.id; }
+  });
+  // Every screen exposes one top-level heading
+  if(root.id==='view' && !root.querySelector('h1')){ const t=root.querySelector('.ttl:not(:empty)'); if(t){ t.setAttribute('role','heading'); t.setAttribute('aria-level','1'); } }
+  // Development check: flag any control that still has no accessible name
+  root.querySelectorAll('button').forEach(b=>{ if(!b.getAttribute('aria-label') && !b.textContent.trim()) console.warn('Unnamed button', b); });
+}
+// Escape closes an open sheet (except while waiting for the lender)
+document.addEventListener('keydown', e=>{ if(e.key==='Escape' && S.sheet && S.sheet!=='waiting'){ closeSheet(); upd(); } });
+const upd = () => render(true);
+function go(id, o={}){
+  S.history.push(S.screen);
+  if(o.id) S.itemId = o.id;
+  if(o.q!==undefined) S.q = o.q;
+  if(o.cat) S.cat = o.cat;
+  S.screen = id; S.sheet = o.sheet||null; render();
+}
+function replace(id){ S.screen=id; S.sheet=null; render(); }
+function back(){ S.sheet=null; S.screen = S.history.pop() || 'home'; render(); }
+function tab(id){ S.history=[]; S.sheet=null; S.screen=id; if(id==='search'){S.q='';S.cat='All'} render(); }
+function sheet(id){ S.sheetReturn = focusIndex(document.getElementById('view')); S.sheet=id; renderSheet(); renderSide(); }
+// On close, focus returns to the control that opened the sheet, also after a following re-render
+function closeSheet(){ S.sheet=null; renderSheet(); renderSide(); S.returnFocus = S.sheetReturn; restoreFocus(document.getElementById('view'), S.sheetReturn ?? -1); setTimeout(()=>{ S.returnFocus = undefined; }, 0); }
+function toast(msg, icon='check'){
+  const t = document.getElementById('toast');
+  t.innerHTML = `<div class="toast"><div class="ti">${ic(icon,16)}</div><div>${msg}</div></div>`;
+  clearTimeout(window._tt); window._tt = setTimeout(()=>t.innerHTML='', 2800);
+}
+function toggleSave(id, e){ if(e) e.stopPropagation(); S.saved.has(id)?S.saved.delete(id):S.saved.add(id); upd(); }
+
+/* ---------------- Components ---------------- */
+function media(it, cls='', style=''){
+  if(it.img) return `<div class="media ${cls}" role="img" aria-label="Photo of ${it.name}" style="background-image:url('${it.img}');${style}"></div>`;
+  return `<div class="media ph ${cls}" role="img" aria-label="Photo of ${it.name}, placeholder" style="background:${it.tint};${style}">${ic('image',cls.includes('sm')?18:24)}<span aria-hidden="true">Product photo</span></div>`;
+}
+function heart(it){ const on=S.saved.has(it.id); return `<button class="heart ${on?'on':''}" aria-pressed="${on}" aria-label="Save ${it.name}" onclick="toggleSave('${it.id}',event)">${ic('heart',17)}</button>`; }
+function avail(it){ return `<span class="avail"><i class="dot ${it.status}"></i>${it.availText}</span>`; }
+function stars(it){ return `<span class="rating" role="img" aria-label="Rated ${it.rating.toFixed(1)} out of 5 from ${it.reviews} reviews">${ic('star',13)}${it.rating.toFixed(1)}<span>(${it.reviews})</span></span>`; }
+function icard(it){
+  return `<div class="icard">
+    ${media(it,'','')}
+    <div class="card-over">${heart(it)}<span class="distpill">${ic('pin',12)}${it.dist} km<span class="sr-only"> away</span></span></div>
+    <button class="name stretch" onclick="go('item',{id:'${it.id}'})">${it.name}</button>
+    <div class="row between mt4"><span class="price">${priceText(it)}</span>${stars(it)}</div>
+    <div class="mt4">${avail(it)}</div>
+  </div>`;
+}
+function lcard(it){
+  const o=own(it);
+  return `<div class="lcard">
+    <div style="position:relative">${media(it,'sm')}${heart(it).replace('heart','heart" style="top:8px;right:8px;width:30px;height:30px')}</div>
+    <div class="body">
+      <div><button class="name stretch" onclick="go('item',{id:'${it.id}'})">${it.name}</button>
+      <div class="meta mt4">${ic('pin',13)}${it.dist} km<span class="sr-only"> away</span> · ${it.area}</div></div>
+      <div class="row between"><span class="price">${priceText(it)}</span>${stars(it)}</div>
+      <div class="row between">${avail(it)}<span class="small">${o.first}</span></div>
+    </div>
+  </div>`;
+}
+function topbar(title, right=''){
+  return `<div class="topbar"><button class="iconbtn" aria-label="Back" onclick="back()">${ic('left')}</button><div class="ttl">${title}</div>${right||'<div class="spacer44"></div>'}</div>`;
+}
+function tabbar(on){
+  const T=[['home','home','Home'],['search','search','Explore'],['lend','plus','Lend'],['bookings','cal','Bookings'],['profile','user','Profile']];
+  return `<nav class="tabbar" aria-label="Main">${T.map(([id,i,l])=>`<button class="tab ${on===id?'on':''}" aria-label="${l}" ${on===id?'aria-current="page"':''} onclick="tab('${id}')">${ic(i,21)}${on===id?`<span aria-hidden="true">${l}</span>`:''}</button>`).join('')}</nav>`;
+}
+function itemMini(it=cur()){
+  return `<div class="row g12">${media(it,'sm','width:64px;height:64px;border-radius:18px;flex:none')}
+    <div class="grow"><div class="bold ellipsis" style="font-size:15px">${it.name}</div>
+    <div class="small mt4">${own(it).name} · ${it.dist} km away</div></div></div>`;
+}
+function timeline(steps){
+  return `<div class="tl">${steps.map(([st,t,d])=>`<div class="tstep ${st}"><div class="tdot">${st==='done'?ic('check',14):''}</div><div><div class="tt"><span class="sr-only">${st==='done'?'Done: ':st==='now'?'Current step: ':'Next: '}</span>${t}</div>${d?`<div class="td">${d}</div>`:''}</div></div>`).join('')}</div>`;
+}
+function check(on, label, fn){ return `<button class="check ${on?'on':''}" aria-pressed="${on}" onclick="${fn}"><span class="box">${on?ic('check',15):''}</span><span>${label}</span></button>`; }
+function slots(n, fn){
+  return `<div class="slots">${[0,1,2,3].map(i=> i<n ? `<div class="slot done">${ic('check',18)}Photo ${i+1}<span class="sr-only"> added</span></div>` : `<button class="slot" aria-label="Add photo ${i+1}" onclick="${fn}">${ic('camera',20)}${i===n?'<span aria-hidden="true">Add</span>':''}</button>`).join('')}</div>`;
+}
+function calendar(mode){
+  const it = cur(); let cells='';
+  const first = new Date(YEAR,MONTH,1).getDay();
+  for(let i=0;i<first;i++) cells += '<div></div>';
+  for(let d=1; d<=DAYS_IN_MONTH; d++){
+    let cls='d', click='';
+    if(mode==='borrow'){
+      cls += ' '+dayState(d,it);
+      const e = S.end||S.start;
+      if(S.start && d>S.start && d<e) cls+=' mid';
+      if(d===S.start || (S.end && d===S.end)) cls+=' sel';
+      click = `pickDay(${d})`;
+    } else {
+      const past=d<TODAY, bl=S.lend.blocked.includes(d);
+      cls += past?' past':bl?' blk':'';
+      click = past?'':`toggleBlock(${d})`;
+    }
+    if(d===TODAY) cls+=' today';
+    // 1.1.1 / 4.1.2: full date and state for screen readers, not just the number
+    let state='';
+    if(mode==='borrow'){ const st=dayState(d,it); state = st==='na'?', unavailable':st==='pend'?', on hold for another request':st==='past'?', past':'';
+      if(d===S.start) state+=', pickup date'; if(S.end && d===S.end && d!==S.start) state+=', return date'; }
+    else { state = S.lend.blocked.includes(d)?', blocked by you':', open for requests'; }
+    const sel = cls.includes(' sel') || cls.includes(' blk');
+    cells += `<button class="${cls}" aria-label="${dt(d)}${state}" ${mode==='borrow'||mode==='lend'?`aria-pressed="${sel}"`:''} ${click?`onclick="${click}"`:'disabled'}>${d}</button>`;
+  }
+  return `<div class="cal" role="group" aria-label="${MONTH_NAME}"><div class="calhead"><b>${MONTH_NAME}</b></div>
+  <div class="wk" aria-hidden="true">${['Su','Mo','Tu','We','Th','Fr','Sa'].map(x=>`<span>${x}</span>`).join('')}</div><div class="days">${cells}</div></div>`;
+}
+function filteredItems(){
+  const q=S.q.trim().toLowerCase(), f=S.f;
+  let r = ITEMS.filter(it=>{
+    if(S.cat!=='All' && it.cat!==S.cat) return false;
+    if(q && !(it.name+' '+it.kw+' '+it.cat).toLowerCase().includes(q.replace(/s$/,''))) return false;
+    if(it.dist>f.dist) return false;
+    if(f.freeOnly && it.price>0) return false;
+    if(it.price>f.maxPrice) return false;
+    if(f.availOnly && it.status!=='now') return false;
+    return true;
+  });
+  const s={distance:(a,b)=>a.dist-b.dist, price:(a,b)=>a.price-b.price, rating:(a,b)=>b.rating-a.rating}[f.sort];
+  return r.sort(s);
+}
+const filterCount = () => (S.f.dist!==3)+(S.f.maxPrice!==200)+S.f.freeOnly+S.f.availOnly;
+
+/* ---------------- Screens ---------------- */
+const SCREENS = {};
+
+SCREENS.onboard = () => `
+  <div class="scroll nopad-top" style="padding-bottom:0;background:var(--dark);color:#fff;display:flex;flex-direction:column">
+    <div style="flex:1;position:relative;display:flex;align-items:center;justify-content:center;padding-top:60px">
+      <div style="position:relative;width:300px;height:300px">
+        <div style="position:absolute;inset:0;border-radius:50%;border:1.5px dashed rgba(255,255,255,.14)"></div>
+        <div style="position:absolute;inset:50px;border-radius:50%;border:1.5px dashed rgba(255,255,255,.14)"></div>
+        <div style="position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:76px;height:76px;border-radius:38px;background:var(--accent);color:var(--ink);display:grid;place-items:center">${ic('home',30)}</div>
+        ${[['8%','30%','spark'],['78%','18%','wrench'],['86%','68%','tent'],['18%','82%','pot'],['48%','-2%','music']].map(([x,y,i])=>`<div style="position:absolute;left:${x};top:${y};width:52px;height:52px;border-radius:26px;background:rgba(255,255,255,.08);color:#cfcfcf;display:grid;place-items:center;transform:translate(-50%,0)">${ic(i,20)}</div>`).join('')}
+      </div>
+    </div>
+    <div style="padding:0 24px 52px">
+      <div class="small" style="color:var(--accent);font-weight:600">Powai, Mumbai</div>
+      <h1 style="font-size:32px;margin-top:10px">Borrow what you need from neighbours nearby</h1>
+      <p class="sub mt12" style="color:rgba(255,255,255,.65)">Get a vacuum, drill or ladder for a day instead of buying one. Or lend the things you rarely use.</p>
+      <button class="btn accent block mt28" onclick="tab('home')">Start borrowing ${ic('arrow',18)}</button>
+      <button class="btn block mt12" style="background:rgba(255,255,255,.08)" onclick="S.history=['home'];replace('lend')">I want to lend something</button>
+    </div>
+  </div>`;
+
+SCREENS.home = () => {
+  const near = [...ITEMS].sort((a,b)=>a.dist-b.dist).filter(i=>i.status!=='busy').slice(0,6);
+  const free = ITEMS.filter(i=>i.price===0);
+  return `<div class="scroll">
+    <div class="row between px" style="padding-top:6px">
+      <div><div class="small">Your neighbourhood</div><div class="row g4 mt4" style="font-size:15px;font-weight:600">${ic('pin',16)}Hiranandani Gardens, Powai ${ic('down',14)}</div></div>
+      <div class="row g8"><button class="iconbtn" aria-label="Notifications, 2 unread" onclick="go('notifs')">${ic('bell')}<span class="ndot"></span></button><div class="avatar" style="background:#dfe7d4" role="img" aria-label="Your profile, Rohan Kulkarni">RK</div></div>
+    </div>
+    <h1 class="px mt20">What do you need<br>to borrow today?</h1>
+    <div class="px mt16"><div class="searchrow">
+      <button class="search as-btn" onclick="go('search',{q:''});setTimeout(()=>document.getElementById('q')?.focus(),50)">${ic('search')}<span>Search vacuum, drill, ladder</span></button>
+      <button class="sqbtn" aria-label="Filters" onclick="go('search',{q:'',sheet:'filters'})">${ic('sliders')}</button>
+    </div></div>
+    <div class="hs mt16">${CATS.map(([c,i])=>`<button class="chip ${c==='All'?'on':''}" onclick="${c==='All'?"go('search',{q:'',cat:'All'})":`go('search',{q:'',cat:'${c}'})`}">${ic(i,17)}${c}</button>`).join('')}</div>
+    <div class="px mt20"><div class="hero">
+      <h2>Planning a festive deep&#8209;clean?</h2>
+      <p>5 vacuum cleaners within 3 km, from ${money(80)} a day.</p>
+      <button class="btn accent" onclick="go('search',{q:'Vacuum cleaner',cat:'All'})">Find a vacuum ${ic('arrow',16)}</button>
+    </div></div>
+    <div class="sechead"><h2>Near you</h2><button class="link muted" onclick="go('search',{q:'',cat:'All'})">See all ${ic('right',14)}</button></div>
+    <div class="hs">${near.map(icard).join('')}</div>
+    <div class="sechead"><h2>Free to borrow</h2><button class="link muted" onclick="S.f.freeOnly=true;go('search',{q:'',cat:'All'})">See all ${ic('right',14)}</button></div>
+    <div class="px col g10">${free.map(lcard).join('')}</div>
+  </div>${tabbar('home')}`;
+};
+
+SCREENS.search = () => {
+  const r = filteredItems(), fc = filterCount(), fromTab = S.history.length===0;
+  const sorts=[['distance','Nearest'],['price','Lowest price'],['rating','Top rated']];
+  return `<div class="scroll" style="padding-bottom:${fromTab?150:40}px">
+    <div class="px row g10" style="padding-top:6px">
+      ${fromTab?'':`<button class="iconbtn" aria-label="Back" onclick="back()">${ic('left')}</button>`}
+      <div class="search" style="height:48px">${ic('search',18)}<input id="q" type="search" aria-label="Search items nearby" value="${S.q}" placeholder="Search items nearby" oninput="S.q=this.value;refreshResults()">${S.q?`<button class="clearbtn" aria-label="Clear search" onclick="S.q='';upd()">${ic('x',16)}</button>`:''}</div>
+      <button class="sqbtn" style="width:48px;height:48px;border-radius:18px" aria-label="Filters${fc?`, ${fc} applied`:''}" onclick="sheet('filters')">${ic('sliders',19)}${fc?`<span class="cnt" aria-hidden="true">${fc}</span>`:''}</button>
+    </div>
+    <div class="hs mt16">${CATS.map(([c,i])=>`<button class="chip sm ${S.cat===c?'on':''}" onclick="S.cat='${c}';upd()">${c}</button>`).join('')}</div>
+    <div class="hs mt8">${sorts.map(([k,l])=>`<button class="chip sm outline ${S.f.sort===k?'on':''}" onclick="S.f.sort='${k}';upd()">${l}</button>`).join('')}
+      <button class="chip sm outline" onclick="sheet('filters')">${ic('cal',15)}Any dates</button></div>
+    <div id="results">${resultsHTML(r)}</div>
+  </div>
+  ${r.length?`<button class="floatpill" style="bottom:${fromTab?112:34}px" onclick="S.view=S.view==='list'?'map':'list';upd()">${ic(S.view==='list'?'map':'list',17)}${S.view==='list'?'Map':'List'}</button>`:''}
+  ${fromTab?tabbar('search'):''}`;
+};
+function resultsHTML(r){
+  const label = S.q ? `“${S.q}”` : (S.cat==='All'?'items':S.cat.toLowerCase()+' items');
+  if(!r.length) return `<div class="empty"><div class="iconcircle" style="margin:0 auto 16px;width:64px;height:64px;border-radius:32px">${ic('search',26)}</div>
+    <h2>Nothing matching nearby</h2><p class="sub mt8">No ${label} within ${S.f.dist} km with these filters. Try a wider distance or fewer filters.</p>
+    <button class="btn block mt20" onclick="S.f.dist=5;S.f.freeOnly=false;S.f.availOnly=false;S.f.maxPrice=200;upd()">Search within 5 km</button>
+    <button class="btn ghost block mt12" onclick="S.q='';S.cat='All';upd()">Clear search</button></div>`;
+  const head = `<div class="px row between mt20"><span class="small"><b style="color:var(--ink)">${r.length} ${label}</b> within ${S.f.dist} km</span></div>`;
+  if(S.view==='map'){
+    const pos=[[30,30],[62,22],[70,58],[24,64],[50,80],[82,40],[40,48],[14,40],[58,42],[86,78]];
+    return head + `<div class="px mt12"><div class="map" style="height:520px">
+      <div class="me" style="left:46%;top:50%"></div>
+      <div class="sr-only">Map of approximate item locations. The same items are listed in list view.</div>
+      ${r.map((it,i)=>`<button class="pin ${i===0?'on':''}" style="left:${pos[i][0]}%;top:${pos[i][1]}%" aria-label="${it.name}, ${it.price?money(it.price)+' a day':'free'}, ${it.dist} km away" onclick="go('item',{id:'${it.id}'})">${it.price?money(it.price):'Free'}</button>`).join('')}
+      <div style="position:absolute;left:12px;right:12px;bottom:12px">${lcard(r[0])}</div>
+    </div><p class="small mt8">Pins show the approximate area. Exact address is shared after a booking is confirmed.</p></div>`;
+  }
+  return head + `<div class="px col g10 mt12">${r.map(lcard).join('')}</div>`;
+}
+function refreshResults(){ const el=document.getElementById('results'); if(el) el.innerHTML = resultsHTML(filteredItems()); }
+
+SCREENS.item = () => {
+  const it=cur(), o=own(it);
+  const today = dayState(TODAY,it)==='ok';
+  return `<div class="scroll nopad-top">
+    <div class="gallery">
+      ${media(it)}
+      <div class="over"><button class="iconbtn white" aria-label="Back" onclick="back()">${ic('left')}</button>
+        <div class="row g8"><button class="iconbtn white" aria-label="Save ${it.name}" aria-pressed="${S.saved.has(it.id)}" onclick="toggleSave('${it.id}')" style="color:${S.saved.has(it.id)?'#e5484d':'inherit'}">${S.saved.has(it.id)?ic('heart',19).replace('fill="none"','fill="#e5484d"'):ic('heart',19)}</button></div></div>
+      <div class="thumbs">${[0,1,2].map(()=>media(it,'sm','background:'+it.tint+';filter:brightness(.97)')).join('')}<div class="more">+3</div></div>
+    </div>
+    <div class="px mt20">
+      <div class="row between g12" style="align-items:flex-start">
+        <h1 style="font-size:24px">${it.name}</h1>
+        ${stars(it)}
+      </div>
+      <div class="meta mt8" style="font-size:13.5px">${ic('pin',15)}${it.dist} km away · ${it.area}, Powai</div>
+      <div class="row g8 mt12">${it.status==='now'?'<span class="badge b-ok"><i class="dot now"></i>Available now</span>':`<span class="badge b-wait">${it.availText}</span>`}<span class="badge b-mute">${it.condition} condition</span></div>
+
+      <div class="card mt20" style="padding:16px 18px">
+        <div class="row between"><div><div class="small">Borrowing fee</div><div class="price mt4" style="font-size:20px">${priceText(it)}</div></div>
+        <div style="width:1px;height:40px;background:#e2e2e0"></div>
+        <div><div class="small">Refundable deposit</div><div class="price mt4" style="font-size:20px">${it.deposit?money(it.deposit):'None'}</div></div>
+        <div style="width:1px;height:40px;background:#e2e2e0"></div>
+        <div><div class="small">Max period</div><div class="price mt4" style="font-size:20px">${it.maxDays} days</div></div></div>
+      </div>
+
+      <h2 class="mt28">Condition</h2>
+      <p class="sub mt8" style="color:var(--ink2)">${it.condNote}</p>
+      ${it.included.length?`<div class="small mt16">Included</div><div class="tagrow mt8">${it.included.map(x=>`<span class="chip sm">${ic('check',14)}${x}</span>`).join('')}</div>`:''}
+
+      <h2 class="mt28">Lent by</h2>
+      <div class="card mt12">
+        <div class="ownercard"><div class="avatar lg" style="background:${o.color}">${o.ini}</div>
+          <div class="grow"><div class="row g8"><h3>${o.name}</h3></div>
+          <div class="verified mt4">${ic('shield',14)}Phone verified</div></div></div>
+        <div class="statgrid mt16"><div class="stat"><b>${o.rating}</b><span>Rating</span></div><div class="stat"><b>${o.lends}</b><span>Lends done</span></div><div class="stat"><b>${o.since}</b><span>Member since</span></div></div>
+        <div class="small mt12 row g6">${ic('clock',14)}${o.resp}</div>
+      </div>
+
+      <h2 class="mt28">Lending rules</h2>
+      <div class="mt8">${it.rules.map(r=>`<div class="listrow" style="padding:12px 0">${ic('check',18)}<span style="font-size:14.5px">${r}</span></div>`).join('')}</div>
+
+      <h2 class="mt28">Pickup</h2>
+      <div class="map mt12" style="height:150px"><div class="area" style="left:55%;top:50%"></div><div class="me" style="left:28%;top:62%"></div></div>
+      <div class="notice grey mt12">${ic('lock',18)}<span>Pickup from ${it.area}. The exact address is shared once ${o.first} accepts and you confirm the booking.</span></div>
+
+      <h2 class="mt28">Cancellation</h2>
+      <p class="sub mt8" style="color:var(--ink2)">Free while your request is pending. Full refund if you cancel more than 24 hours before pickup.</p>
+
+      <div class="row between mt28"><h2>Reviews</h2><span class="rating" style="font-size:14px">${ic('star',15)}${it.rating.toFixed(1)}<span>· ${it.reviews} reviews</span></span></div>
+      ${[['Priya N.','Oct 2026','Worked perfectly for a full house clean. Ananya showed me how to empty the bin.'],['Vikram R.','Sep 2026','Exactly as described. Easy pickup and return.']].map(([n,d,t])=>`
+        <div class="card white mt12"><div class="row between"><div class="row g10"><div class="avatar sm">${n.split(' ').map(x=>x[0]).join('')}</div><div><div class="bold" style="font-size:14px">${n}</div><div class="small">${d} · Borrowed for 2 days</div></div></div><span class="rating">${ic('star',13)}5.0</span></div><p class="sub mt12" style="color:var(--ink2)">${t.replace('Ananya',o.first)}</p></div>`).join('')}
+    </div>
+  </div>
+  <div class="actionbar">
+    <div class="grow"><div class="price" style="font-size:19px">${priceText(it)}</div><div class="small">${it.deposit?`+ ${money(it.deposit)} refundable deposit`:'No deposit'}</div></div>
+    <button class="btn" onclick="go('dates')">Check dates</button>
+  </div>`;
+};
+
+function pickDay(d){
+  const it=cur(), st=dayState(d,it);
+  S.calErr=null;
+  if(st==='past') return;
+  if(st!=='ok'){ S.calMsg=d; upd(); return; }
+  S.calMsg=null;
+  if(!S.start || S.end || d<S.start){ S.start=d; S.end=null; upd(); return; }
+  if(d===S.start){ upd(); return; }
+  for(let x=S.start; x<=d; x++) if(dayState(x,it)!=='ok'){ S.calMsg=x; S.start=d; S.end=null; upd(); return; }
+  if(d-S.start+1 > it.maxDays){ S.calErr=`${own(it).first} lends this for up to ${it.maxDays} days. Pick a shorter period.`; upd(); return; }
+  S.end=d; upd();
+}
+SCREENS.dates = () => {
+  const it=cur(), o=own(it), c=cost();
+  let msg='';
+  if(S.calMsg){
+    const pend = it.pending.includes(S.calMsg);
+    const alts = ITEMS.filter(x=>x.id!==it.id && x.cat===it.cat && dayState(S.calMsg,x)==='ok').slice(0,2);
+    msg = `<div class="notice amber mt16" role="alert">${ic('info',18)}<span>${dt(S.calMsg)} is ${pend?'on hold for another request for up to 12 hours':it.blocked.includes(S.calMsg)?`blocked by ${o.first} for personal use`:'already booked'}. ${alts.length?`${alts.length} similar items are free then.`:''}</span></div>
+    ${alts.length?`<div class="col g10 mt12">${alts.map(lcard).join('')}</div>`:''}`;
+  }
+  if(S.calErr) msg = `<div class="notice red mt16" role="alert">${ic('alert',18)}<span>${S.calErr}</span></div>`;
+  const sel = S.start ? range(S.start,S.end) : 'Pick a pickup date';
+  return `${topbar('Select dates')}
+  <div class="scroll" style="padding-top:0">
+    <div class="px">
+      <div class="card" style="padding:14px 16px">${itemMini()}</div>
+      <p class="small mt16">Tap a pickup date, then a return date. ${o.first} lends this for up to ${it.maxDays} days.</p>
+      <div class="mt12">${calendar('borrow')}</div>
+      <div class="legend"><span><i style="box-shadow:inset 0 0 0 1.5px #ddd"></i>Available</span><span><i style="background:var(--dark)"></i>Selected</span><span><i style="background:repeating-linear-gradient(135deg,#e6e6e3 0 3px,#fbfbfa 3px 6px)"></i>Unavailable</span><span><i style="background:var(--amber-bg)"></i>On hold</span></div>
+      ${msg}
+      <h3 class="mt24">Pickup time</h3>
+      <div class="col g8 mt12">${SLOTS.map(([id,l,t])=>`<button class="opt ${S.slot===id?'on':''}" style="padding:13px 16px" onclick="S.slot='${id}';upd()"><span class="radio"></span><span class="grow bold" style="font-size:14.5px">${l}</span><span class="small">${t}</span></button>`).join('')}</div>
+      <p class="small mt12">Return by 8 pm on your return date.</p>
+    </div>
+  </div>
+  <div class="actionbar">
+    <div class="grow"><div class="bold" style="font-size:14.5px">${sel}</div><div class="small mt4">${S.start?`${c.n} ${c.n>1?'days':'day'} · ${it.price?money(c.fee):'Free'} + ${money(c.dep)} deposit`:'No dates selected'}</div></div>
+    <button class="btn" ${S.start?'':'disabled'} onclick="if(!S.end)S.end=S.start;go('summary')">Continue ${ic('arrow',18)}</button>
+  </div>`;
+};
+
+SCREENS.summary = () => {
+  const it=cur(), o=own(it), c=cost(), sl=slotLabel(S.slot);
+  return `${topbar('Review request')}
+  <div class="scroll" style="padding-top:0">
+    <div class="px">
+      <div class="card" style="padding:14px 16px">${itemMini()}</div>
+      <div class="row between mt24"><h2>Dates</h2><button class="iconbtn sm" aria-label="Edit dates" onclick="back()">${ic('edit',16)}</button></div>
+      <div class="card white mt12">
+        <div class="row g12"><div class="iconcircle">${ic('hand',19)}</div><div class="grow"><div class="small">Pickup</div><div class="bold mt4">${dt(S.start)} · ${sl[2]}</div></div></div>
+        <div class="divider"></div>
+        <div class="row g12"><div class="iconcircle">${ic('ret',19)}</div><div class="grow"><div class="small">Return</div><div class="bold mt4">${dt(S.end)} · by 8 pm</div></div><span class="badge b-lime">${c.n} ${c.n>1?'days':'day'}</span></div>
+      </div>
+      <h2 class="mt24">Cost</h2>
+      <div class="card mt12">
+        <div class="small">Pay after ${o.first} accepts</div>
+        <div class="kv"><span class="k">Borrowing fee <span class="small">${it.price?`${money(it.price)} × ${dayCount(c.n)}`:'Free item'}</span></span><span class="v">${money(c.fee)}</span></div>
+        <div class="kv"><span class="k">Platform fee</span><span class="v" style="color:var(--muted);font-weight:500">${money(0)}</span></div>
+        <div class="divider" style="margin:8px 0;background:#e3e3e0"></div>
+        <div class="small">Pay at pickup, after you check the item</div>
+        <div class="kv"><span class="k">Refundable deposit</span><span class="v">${c.dep?money(c.dep):'None'}</span></div>
+        <div class="divider" style="margin:8px 0;background:#e3e3e0"></div>
+        <div class="kv total"><span class="k">Total</span><span class="v">${money(c.total)}</span></div>
+      </div>
+      ${c.dep?`<div class="notice lime mt12">${ic('wallet',18)}<span><b>The ${money(c.dep)} deposit comes back to you</b> once you return the item and ${o.first} confirms its condition. You only spend ${money(c.fee)}.</span></div>`:''}
+      <button class="link muted mt12" onclick="S.f.sort='price';go('search',{q:'Vacuum',cat:'All'})">See cheaper options nearby ${ic('right',14)}</button>
+
+      <h2 class="mt24">What happens next</h2>
+      <div class="mt16">${timeline([
+        ['now','You send a request','Nothing is charged yet.'],
+        ['todo',`${o.first} responds within 12 hours`,'Your dates are held while you wait.'],
+        ['todo',c.fee?`You pay ${money(c.fee)} to confirm`:'You confirm the booking','Then the exact address and instructions are shared.'],
+        ['todo','You check the item at pickup',c.dep?`Happy with it? Pay the ${money(c.dep)} deposit and take it.`:'Take photos with the lender and take it home.'],
+        ['todo','You return it','Your deposit is refunded once the lender confirms.'],
+      ])}</div>
+
+      <div class="field mt24"><label>Note for ${o.first} (optional)</label><textarea placeholder="Hi, I need it for a festive clean..." oninput="S.note=this.value">${S.note}</textarea></div>
+      <p class="small mt16">Free cancellation while the request is pending. Full refund if you cancel 24 hours before pickup.</p>
+    </div>
+  </div>
+  <div class="actionbar"><button class="btn block" onclick="sendRequest()">Send request to ${o.first}</button></div>`;
+};
+function confirmBooking(msg){ S.stage='confirmed'; S.history=['bookings']; S.sheet=null; S.screen='confirmed'; render(); toast(msg); }
+function sendRequest(){ S.stage='pending'; S.history=['home','item']; S.screen='pending'; render(); toast(`Request sent to ${own().first}`,'arrow'); }
+
+SCREENS.pending = () => {
+  const it=cur(), o=own(it), c=cost(), st=S.stage;
+  const header = {
+    pending:[`Waiting for ${o.first}`, `${o.first} has 11 h 58 min left to respond. We will notify you.`, '<span class="badge b-wait"><i class="dot later"></i>Request pending</span>'],
+    accepted:[`${o.first} accepted your request`, 'Pay within 12 hours to confirm the booking and see pickup details.', '<span class="badge b-ok"><i class="dot now"></i>Accepted</span>'],
+    declined:[`${o.first} can't lend on these dates`, 'You were not charged and your dates were released. These similar items are free on your dates.', '<span class="badge b-bad">Declined</span>'],
+    expired:['Your request expired', `${o.first} didn't respond within 12 hours. You were not charged and the dates were released.`, '<span class="badge b-mute">Expired</span>'],
+    cancelled:['Request cancelled', 'No charge. The dates have been released.', '<span class="badge b-mute">Cancelled</span>'],
+  }[st] || ['',''];
+  const steps = [
+    ['done','Request sent',`${dt(TODAY)}, 9:41 am`],
+    [st==='pending'?'now':st==='accepted'?'done':'todo', st==='declined'?`Declined by ${o.first}`:st==='expired'?'No response in 12 hours':`${o.first} responds`, st==='pending'?'Usually within 2 hours':st==='accepted'?'Accepted just now':''],
+    [st==='accepted'?'now':'todo', c.fee?'Pay to confirm':'Confirm booking', c.fee?money(c.fee)+' borrowing fee':'Free item'],
+    ['todo','Pickup and check', `${dt(S.start)} · ${slotLabel(S.slot)[2]}${c.dep?` · ${money(c.dep)} deposit paid here`:''}`],
+  ];
+  const alts = ITEMS.filter(x=>x.id!==it.id && x.cat===it.cat && dayState(S.start,x)==='ok' && dayState(S.end,x)==='ok').slice(0,3);
+  let actions='';
+  if(st==='pending') actions=`<button class="btn ghost block" onclick="sheet('cancelReq')">Cancel request</button>`;
+  if(st==='accepted') actions = c.fee ? `<button class="btn accent block" onclick="sheet('pay')">Pay ${money(c.fee)} to confirm</button>`
+    : `<button class="btn accent block" onclick="confirmBooking('Booking confirmed')">Confirm booking</button>`;
+  if(['declined','expired','cancelled'].includes(st)) actions=`<button class="btn block" onclick="S.stage='none';tab('search');S.q='Vacuum';upd()">Find another item</button>`;
+  return `<div class="topbar"><button class="iconbtn" aria-label="Close" onclick="tab('home')">${ic('x')}</button><div class="ttl">Request status</div><div class="spacer44"></div></div>
+  <div class="scroll" style="padding-top:0">
+    <div class="px">
+      ${header[2]}
+      <h1 class="mt12" style="font-size:25px">${header[0]}</h1>
+      <p class="sub mt8">${header[1]}</p>
+      ${st==='pending'?`<div class="card dark mt20"><div class="row between"><span style="font-size:13px;color:rgba(255,255,255,.6)">Time left to respond</span><span style="font-size:13px;color:rgba(255,255,255,.6)">Dates held</span></div><div class="row between mt8"><span style="font-size:28px;font-weight:600">11:58:12</span><span class="bold">${range(S.start,S.end)}</span></div><div class="progress mt16"><i style="width:3%"></i></div></div>`:''}
+      ${st==='accepted'?`<div class="card lime mt20"><div class="row between"><span class="small" style="color:#1f3f80">Confirm within</span><span class="bold">11 h 59 min</span></div></div>`:''}
+      ${['declined','expired','cancelled'].includes(st)?`<div class="col g10 mt20">${alts.map(lcard).join('')}</div>`:''}
+
+      <div class="card white mt20">${itemMini()}<div class="divider"></div>
+        <div class="kv"><span class="k">Dates</span><span class="v">${range(S.start,S.end)} · ${dayCount(c.n)}</span></div>
+        <div class="kv"><span class="k">Borrowing fee</span><span class="v">${money(c.fee)}</span></div>
+        <div class="kv"><span class="k">Deposit <span class="small">at pickup</span></span><span class="v">${c.dep?money(c.dep):'None'}</span></div>
+        <div class="kv total"><span class="k">${['declined','expired','cancelled'].includes(st)?'Charged':'Pay now to confirm'}</span><span class="v">${['declined','expired','cancelled'].includes(st)?money(0):money(c.fee)}</span></div>
+      </div>
+      ${['pending','accepted'].includes(st)?`<h2 class="mt24">Progress</h2><div class="mt16">${timeline(steps)}</div>`:''}
+    </div>
+  </div>
+  <div class="actionbar">${actions}</div>`;
+};
+
+SCREENS.confirmed = () => {
+  const it=cur(), o=own(it), c=cost(), sl=slotLabel(S.slot);
+  return `<div class="topbar"><button class="iconbtn" aria-label="Back to bookings" onclick="tab('bookings')">${ic('left')}</button><div class="ttl">Booking</div><button class="iconbtn" aria-label="Cancellation policy" onclick="sheet('cancelBooking')">${ic('info',19)}</button></div>
+  <div class="scroll" style="padding-top:0">
+    <div class="px">
+      <span class="badge b-ok">${ic('check',14)}Booking confirmed</span>
+      <h1 class="mt12" style="font-size:25px">Pickup on ${dt(S.start)}</h1>
+      <p class="sub mt8">${sl[1]}, ${sl[2]} · Booking ID BR-20481</p>
+
+      <div class="map mt20" style="height:170px"><div class="me" style="left:26%;top:66%"></div><div class="home" style="left:62%;top:46%">${ic('home',18)}</div></div>
+      <div class="card white mt12">
+        <div class="small">Pickup address</div>
+        <div class="bold mt4" style="font-size:15.5px">B-1204, Lake View Tower</div>
+        <div class="sub">${it.area}, Powai · ${it.dist} km, about 6 min walk</div>
+        <div class="row g8 mt16">
+          <button class="btn sm grow" onclick="toast('Opening directions','nav')">${ic('nav',17)}Directions</button>
+          <button class="iconbtn" aria-label="Message ${o.first}" onclick="toast('Chat with ${o.first} opened','msg')">${ic('msg',19)}</button>
+          <button class="iconbtn" aria-label="Call ${o.first}" onclick="toast('Calling through a masked number','phone')">${ic('phone',19)}</button>
+        </div>
+      </div>
+
+      <h2 class="mt24">Instructions from ${o.first}</h2>
+      <div class="card mt12"><div class="row g12" style="align-items:flex-start"><div class="avatar sm" style="background:${o.color}">${o.ini}</div><p style="font-size:14.5px;line-height:1.5;color:var(--ink2)">Ring the bell at B-1204. I'll show you how to empty the bin and swap nozzles. Please bring it back charged if you can.</p></div></div>
+
+      <h2 class="mt24">Payment</h2>
+      <div class="card mt12">
+        <div class="kv"><span class="k">Borrowing fee</span><span class="v">${money(c.fee)} <span class="badge b-ok" style="height:22px;margin-left:4px">Paid</span></span></div>
+        <div class="kv"><span class="k">Refundable deposit</span><span class="v">${c.dep?`${money(c.dep)} <span class="badge b-wait" style="height:22px;margin-left:4px">At pickup</span>`:'None'}</span></div>
+      </div>
+
+      <h2 class="mt24">At pickup</h2>
+      <div class="notice grey mt12">${ic('camera',18)}<span>Check the item with ${o.first} and take a few photos. ${c.dep?`Only once you're happy with it, pay the ${money(c.dep)} deposit and take it home.`:'Then take it home.'}</span></div>
+      <button class="link muted mt16" onclick="sheet('cancelBooking')">Cancellation policy ${ic('right',14)}</button>
+    </div>
+  </div>
+  <div class="actionbar"><button class="btn block" onclick="S.pk=freshPk();go('pickup')">I'm at pickup, start handover</button></div>`;
+};
+
+SCREENS.pickup = () => {
+  const it=cur(), o=own(it), pk=S.pk, c=cost();
+  const ok = pk.photos>=2;
+  return `${topbar('Pickup and handover')}
+  <div class="scroll" style="padding-top:0">
+    <div class="px">
+      <div class="card" style="padding:14px 16px">${itemMini()}</div>
+      <h2 class="mt24">1. Check the item with ${o.first}</h2>
+      <p class="sub mt4">Look it over, switch it on and make sure everything listed is included.</p>
+      <div class="row between mt24"><h2>2. Take photos</h2><span class="small">${pk.photos} of 2 required</span></div>
+      <p class="sub mt4">Capture all sides and any existing marks.</p>
+      <div class="mt12">${slots(pk.photos, 'S.pk.photos=Math.min(4,S.pk.photos+1);upd()')}</div>
+      <div class="field mt24"><label>Notes (optional)</label><textarea placeholder="For example, small scratch on the handle that isn't in the listing" oninput="S.pk.note=this.value">${pk.note}</textarea></div>
+      <p class="small mt8">${o.first} sees your photos and notes. They're saved with the booking.</p>
+      ${c.dep?`<h2 class="mt24">3. Pay the deposit</h2>
+      <div class="card mt12"><div class="kv"><span class="k">Refundable deposit</span><span class="v">${money(c.dep)}</span></div><p class="small mt4">Refunded once you return the item and ${o.first} confirms its condition.</p></div>`:''}
+    </div>
+  </div>
+  <div class="actionbar col">
+    <button class="btn block" ${ok?'':'disabled'} onclick="confirmPickup()">${c.dep?`Pay ${money(c.dep)} deposit and take item`:`Confirm I've received it`}</button>
+    ${ok?'':`<span class="small" style="text-align:center">Add 2 photos to continue</span>`}
+  </div>`;
+};
+function confirmPickup(){
+  S.waiting='pickup'; sheet('waiting');
+  setTimeout(()=>{ S.waiting=null; S.stage='active'; S.history=['bookings']; S.screen='active'; S.sheet=null; render(); toast(cost().dep?`Deposit paid. ${own().first} confirmed the handover.`:`${own().first} confirmed the handover.`); }, 1700);
+}
+
+SCREENS.active = () => {
+  const it=cur(), o=own(it), c=cost();
+  const dueD = S.end;
+  return `<div class="topbar"><button class="iconbtn" aria-label="Back to bookings" onclick="tab('bookings')">${ic('left')}</button><div class="ttl">Active borrow</div><div class="spacer44"></div></div>
+  <div class="scroll" style="padding-top:0">
+    <div class="px">
+      <div class="card dark" style="padding:22px">
+        <div class="row between"><span class="badge b-lime">Borrowing now</span><span style="font-size:13px;color:rgba(255,255,255,.6)">BR-20481</span></div>
+        <div style="font-size:13px;color:rgba(255,255,255,.6)" class="mt20">Due back</div>
+        <div style="font-size:26px;font-weight:600;margin-top:4px">${dt(dueD)}, 8 pm</div>
+        <div class="row between mt16"><span style="font-size:13px;color:rgba(255,255,255,.8)">1 day 10 hours left</span><span style="font-size:13px;color:rgba(255,255,255,.6)">Day 1 of ${c.n}</span></div>
+        <div class="progress mt8"><i style="width:${Math.round(100/c.n)}%"></i></div>
+        <div class="row g12 mt20" style="padding-top:16px;border-top:1px solid rgba(255,255,255,.1)">
+          ${media(it,'sm','width:48px;height:48px;border-radius:14px;flex:none')}
+          <div class="grow"><div class="bold ellipsis" style="font-size:14px">${it.name}</div><div style="font-size:12.5px;color:rgba(255,255,255,.6)">from ${o.name}</div></div>
+          <div style="text-align:right"><div style="font-size:12px;color:rgba(255,255,255,.6)">Deposit held</div><div class="bold">${money(c.dep)}</div></div>
+        </div>
+      </div>
+      ${S.ext==='pending'?`<div class="notice amber mt12">${ic('clock',18)}<span>Extension to ${dt(S.extTo)} requested. Waiting for ${o.first}. Your due date stays ${dt(dueD)} until approved.</span></div>`:''}
+      ${S.ext==='declined'?`<div class="notice red mt12">${ic('info',18)}<span>${o.first} couldn't extend. Please return by ${dt(dueD)}, 8 pm.</span></div>`:''}
+      ${S.ext==='approved'?`<div class="notice lime mt12">${ic('check',18)}<span>Extension approved. New due date ${dt(dueD)}. ${money(it.price*(S.extDays||1))} was added to your payment.</span></div>`:''}
+
+      <div class="actiongrid mt20">
+        <button class="actiontile" onclick="S.rt=freshPk();go('return')"><span class="iconcircle" style="background:var(--accent)">${ic('ret',19)}</span>Start return</button>
+        <button class="actiontile" onclick="S.extTo=S.end+1;sheet('extend')"><span class="iconcircle">${ic('cal',19)}</span>Request extension</button>
+        <button class="actiontile" onclick="toast('Chat with ${o.first} opened','msg')"><span class="iconcircle">${ic('msg',19)}</span>Message ${o.first}</button>
+        <button class="actiontile" onclick="toast('Issue report started. Your handover photos are attached.','flag')"><span class="iconcircle">${ic('flag',19)}</span>Report an issue</button>
+      </div>
+
+      <h2 class="mt28">Reminders</h2>
+      <div class="mt8">
+        ${[['bell',`${dt(dueD-1)}, 8 pm`,'Due tomorrow reminder'],['bell',`${dt(dueD)}, 10 am`,'Return day reminder'],['alert',`${dt(dueD)}, 8 pm`,'Overdue alert to both of you, if not returned']].map(([i,t,d])=>`<div class="listrow"><span class="iconcircle" style="width:40px;height:40px">${ic(i,18)}</span><div class="grow"><div class="bold" style="font-size:14px">${d}</div><div class="small">${t}</div></div></div>`).join('')}
+      </div>
+      <h2 class="mt24">Handover record</h2>
+      <div class="card mt12"><div class="row between"><span style="font-size:14px">${S.pk.photos||2} photos saved at pickup</span><span class="small">${dt(S.start)}</span></div>
+      <div class="row g8 mt12">${[0,1,2].map(()=>media(it,'sm','width:56px;height:56px;border-radius:14px')).join('')}</div></div>
+    </div>
+  </div>`;
+};
+
+SCREENS.return = () => {
+  const it=cur(), o=own(it), rt=S.rt;
+  const ok = rt.photos>=2;
+  return `${topbar('Return item')}
+  <div class="scroll" style="padding-top:0">
+    <div class="px">
+      <div class="card" style="padding:14px 16px">${itemMini()}</div>
+      <div class="notice lime mt16">${ic('clock',18)}<span>Due ${dt(S.end)} by 8 pm. You're returning on time.</span></div>
+      <div class="row between mt24"><h2>1. Return photos</h2><span class="small">${rt.photos} of 2 required</span></div>
+      <p class="sub mt4">Same angles as pickup make comparison easy.</p>
+      <div class="mt12">${slots(rt.photos, 'S.rt.photos=Math.min(4,S.rt.photos+1);upd()')}</div>
+      <div class="field mt24"><label>Notes (optional)</label><textarea placeholder="Anything ${o.first} should know about the return" oninput="S.rt.note=this.value">${rt.note}</textarea></div>
+      <h2 class="mt24">2. Hand it to ${o.first}</h2>
+      <p class="sub mt4">${o.first} confirms receipt and condition in the app.${it.deposit?` Your ${money(it.deposit)} deposit is refunded right after.`:''}</p>
+    </div>
+  </div>
+  <div class="actionbar col">
+    <button class="btn block" ${ok?'':'disabled'} onclick="confirmReturn()">Confirm I've handed it back</button>
+    ${ok?'':`<span class="small" style="text-align:center">Add 2 photos to continue</span>`}
+  </div>`;
+};
+function confirmReturn(){
+  S.waiting='return'; sheet('waiting');
+  setTimeout(()=>{ S.waiting=null; S.stage='completed'; S.history=['bookings']; S.screen='complete'; S.sheet=null; render(); toast(`${own().first} confirmed the return`); }, 1700);
+}
+
+SCREENS.complete = () => {
+  const it=cur(), o=own(it), c=cost();
+  const T=['On time','Item as described','Easy pickup','Friendly','Clear instructions'];
+  return `<div class="topbar"><button class="iconbtn" aria-label="Close" onclick="tab('home')">${ic('x')}</button><div class="ttl"></div><div class="spacer44"></div></div>
+  <div class="scroll" style="padding-top:0">
+    <div class="px" style="text-align:center">
+      <div class="bigcheck">${ic('check',38)}</div>
+      <h1 class="mt20" style="font-size:25px">Borrow completed</h1>
+      <p class="sub mt8">${o.first} confirmed the item came back in good condition.</p>
+    </div>
+    <div class="px mt24">
+      <div class="card">
+        <div class="row between"><h3>Deposit refund</h3><span class="badge b-ok">${money(c.dep)}</span></div>
+        <div class="mt16">${timeline([['done','Return confirmed',`${dt(S.end)}, 6:42 pm`],['done','Refund started','To your UPI account'],['now','Credited','Usually within 2 to 3 working days']])}</div>
+      </div>
+      <div class="card white mt12">
+        <div class="kv"><span class="k">Borrowed for</span><span class="v">${c.n} ${c.n>1?'days':'day'}</span></div>
+        <div class="kv"><span class="k">You spent</span><span class="v">${money(c.fee)}</span></div>
+      </div>
+      ${S.reviewDone?`<div class="notice lime mt24">${ic('check',18)}<span>Thanks. Your review helps neighbours borrow with confidence.</span></div>`:`
+      <div class="card mt24" style="text-align:center">
+        <div class="avatar lg" style="margin:0 auto;background:${o.color}">${o.ini}</div>
+        <h2 class="mt12">How was borrowing from ${o.first}?</h2>
+        <div class="stars mt16" role="group" aria-label="Rating">${[1,2,3,4,5].map(n=>`<button class="${n<=S.stars?'on':''}" aria-label="${n} ${n>1?'stars':'star'}" aria-pressed="${n===S.stars}" onclick="S.stars=${n};upd()">${ic('star',34)}</button>`).join('')}</div>
+        <div class="tagrow mt20" style="justify-content:center">${T.map(t=>`<button class="chip sm ${S.tags.has(t)?'on':''}" style="${S.tags.has(t)?'':'background:#fff'}" onclick="S.tags.has('${t}')?S.tags.delete('${t}'):S.tags.add('${t}');upd()">${t}</button>`).join('')}</div>
+        <div class="field mt16" style="background:#fff;text-align:left"><textarea placeholder="Share anything other neighbours should know"></textarea></div>
+      </div>`}
+    </div>
+  </div>
+  <div class="actionbar">${S.reviewDone?`<button class="btn block" onclick="tab('home')">Back to home</button>`:`<button class="btn block" ${S.stars?'':'disabled'} onclick="S.reviewDone=true;upd();toast('Review posted')">Submit review</button>`}</div>`;
+};
+
+SCREENS.notifs = () => {
+  const N = [
+    ['spark','Festive cleaning season','5 vacuum cleaners are available within 3 km.','2 h ago',"go('search',{q:'Vacuum cleaner',cat:'All'})", true],
+    ['box','New near you: Bosch impact drill','Meera listed it 0.6 km away, ₹60 a day.','Yesterday',"go('item',{id:'t1'})", true],
+    ['star','Rate your last borrow','How was the Bosch impact drill from Meera?','13 Oct',"go('item',{id:'t1'})", false],
+    ['shield','ID verified','Lenders now see the verified badge on your profile.','2 Oct',"tab('profile')", false],
+  ];
+  return `${topbar('Notifications')}
+  <div class="scroll" style="padding-top:0"><div class="px">
+    ${N.map(([i,t,d,w,fn,unread])=>`<button class="listrow" style="align-items:flex-start" onclick="${fn}">
+      <span class="iconcircle" style="${unread?'background:var(--accent-soft)':''}">${ic(i,19)}</span>
+      <span class="grow"><span class="row between"><span class="bold" style="font-size:14.5px">${t}</span>${unread?'<i class="dot" style="background:#2f6fe4"></i>':''}</span>
+      <span class="small" style="display:block;margin-top:4px;line-height:1.45">${d}</span><span class="small" style="display:block;margin-top:6px">${w}</span></span></button>`).join('')}
+  </div></div>`;
+};
+
+/* ---------------- Bookings and profile ---------------- */
+function stageBadge(){
+  return {pending:'<span class="badge b-wait">Pending</span>', accepted:'<span class="badge b-wait">Awaiting payment</span>', confirmed:'<span class="badge b-ok">Confirmed</span>', active:'<span class="badge b-lime">Active</span>', completed:'<span class="badge b-mute">Completed</span>', declined:'<span class="badge b-bad">Declined</span>', expired:'<span class="badge b-mute">Expired</span>', cancelled:'<span class="badge b-mute">Cancelled</span>'}[S.stage]||'';
+}
+function openCurrent(){
+  const m={pending:'pending',accepted:'pending',declined:'pending',expired:'pending',cancelled:'pending',confirmed:'confirmed',active:'active',completed:'complete'};
+  go(m[S.stage]);
+}
+SCREENS.bookings = () => {
+  const it=cur();
+  const past = [['t1','12 to 13 Oct','<span class="badge b-mute">Completed</span>'],['p1','24 Oct','<span class="badge b-bad">Declined</span>'],['t2','18 Oct','<span class="badge b-mute">Expired</span>']];
+  const row = (x, dates, badge, fn) => `<button class="lcard" style="width:100%;text-align:left;align-items:center" onclick="${fn}">${media(x,'sm','width:64px;height:64px;border-radius:18px')}<div class="grow"><div class="bold ellipsis" style="font-size:14.5px">${x.name}</div><div class="small mt4">${dates}</div><div class="mt8">${badge}</div></div>${ic('right',18)}</button>`;
+  let body='';
+  if(S.bkTab==='borrow'){
+    body = `${S.stage!=='none'?`<h3 class="mt24">Current</h3><div class="col g10 mt12">${row(it, `${range(S.start,S.end)} · ${dayCount(days())}`, stageBadge(), 'openCurrent()')}</div>`:
+      `<div class="card mt24" style="text-align:center"><p class="sub">No current bookings.</p><button class="btn sm mt12" onclick="tab('search')">Explore items</button></div>`}
+      <h3 class="mt24">Past</h3><div class="col g10 mt12">${past.map(([id,d,b])=>row(ITEMS.find(i=>i.id===id), d, b, `go('item',{id:'${id}'})`)).join('')}</div>`;
+  } else {
+    const t1=ITEMS.find(i=>i.id==='k1');
+    const inc = S.incoming;
+    body = `<h3 class="mt24">Requests for your items</h3>
+    <div class="card white mt12">
+      <div class="row between"><span class="badge ${inc==='pending'?'b-wait':inc==='accepted'?'b-ok':'b-mute'}">${inc==='pending'?'Needs your response':inc==='accepted'?'Accepted, awaiting payment':'Declined'}</span>${inc==='pending'?'<span class="small">10 h 12 min left</span>':''}</div>
+      <div class="row g12 mt16">${media(t1,'sm','width:56px;height:56px;border-radius:16px;flex:none')}<div class="grow"><div class="bold">${t1.name}</div><div class="small mt4">${range(6,7)} · 2 days</div></div><div class="price">${money(140)}</div></div>
+      <div class="divider"></div>
+      <div class="ownercard"><div class="avatar sm" style="background:#e3dcf0">VR</div><div class="grow"><div class="bold" style="font-size:14px">Vikram Rao</div><div class="small">${ic('star',12)} 4.7 · 9 borrows · Phone verified</div></div></div>
+      <p class="sub mt12" style="color:var(--ink2)">“Hosting family over Christmas, need it for two days. Will return it washed.”</p>
+      ${inc==='pending'?`<div class="row g8 mt16"><button class="btn sm ghost grow" onclick="S.incoming='declined';upd();toast('Request declined. Vikram is not charged.','x')">Decline</button><button class="btn sm grow" onclick="S.incoming='accepted';upd();toast('Accepted. Vikram has 12 hours to pay.')">Accept</button></div>`:''}
+    </div>
+    <h3 class="mt24">Your listings</h3>
+    <div class="col g10 mt12">${row(t1,'Listed since Aug 2026 · Lent 6 times','<span class="badge b-ok">Live</span>',"go('item',{id:'k1'})")}${S.lend.published?row({...ITEMS[0],name:S.lend.name||'Cordless vacuum cleaner',tint:'#e9ede4',img:''},'Listed today','<span class="badge b-ok">Live</span>',"go('l5')"):''}</div>`;
+  }
+  return `<div class="scroll">
+    <div class="px" style="padding-top:6px"><h1>Bookings</h1>
+    <div class="seg mt16"><button class="${S.bkTab==='borrow'?'on':''}" onclick="S.bkTab='borrow';upd()">Borrowing</button><button class="${S.bkTab==='lend'?'on':''}" onclick="S.bkTab='lend';upd()">Lending</button></div>
+    ${body}</div>
+  </div>${tabbar('bookings')}`;
+};
+SCREENS.profile = () => `<div class="scroll">
+  <div class="px" style="padding-top:6px">
+    <h1>Profile</h1>
+    <div class="card mt20"><div class="ownercard"><div class="avatar lg" style="background:#dfe7d4">RK</div><div class="grow"><h2>Rohan Kulkarni</h2><div class="small mt4">Hiranandani Gardens, Powai · Member since 2024</div></div></div>
+      <div class="row g8 mt16"><span class="badge b-ok">${ic('shield',14)}Phone verified</span><span class="badge b-ok">${ic('check',14)}ID verified</span></div>
+      <div class="statgrid mt16"><div class="stat"><b>4.9</b><span>Rating</span></div><div class="stat"><b>7</b><span>Borrowed</span></div><div class="stat"><b>6</b><span>Lent</span></div></div>
+    </div>
+    <div class="mt16">${[['heart','Saved items',`${S.saved.size} items`],['box','My listings','1 live'],['wallet','Payments and deposits',''],['shield','Trust and safety',''],['info','Help and policies','']].map(([i,l,v])=>`<button class="listrow"><span class="iconcircle">${ic(i,19)}</span><span class="grow bold" style="font-size:14.5px">${l}</span><span class="small">${v}</span>${ic('right',18)}</button>`).join('')}</div>
+  </div>
+</div>${tabbar('profile')}`;
+
+/* ---------------- Lender flow ---------------- */
+const L = () => S.lend;
+const EARN = [
+  ['spark','vacuum cleaner','₹600 to ₹1,200','3 to 4 times a month'],
+  ['ladder','step ladder','₹200 to ₹400','4 to 6 times a month'],
+  ['wrench','drill machine','₹300 to ₹500','5 to 6 times a month'],
+  ['music','party speaker','₹800 to ₹1,600','2 to 4 weekends a month'],
+];
+// Earnings carousel. WCAG 2.2.2: it pauses on hover and focus, has a pause button,
+// and does not auto-rotate at all when the person prefers reduced motion.
+S.earnI = 0;
+S.earnPaused = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+function earnShow(i){
+  S.earnI = i;
+  const t = document.getElementById('earnTrack'); if(!t) return;
+  t.style.transform = `translateX(-${i*100}%)`;
+  t.querySelectorAll('.earn-slide').forEach((s,k)=>s.setAttribute('aria-hidden', k!==i));
+  document.querySelectorAll('#earnDots button').forEach((d,k)=>{ d.classList.toggle('on',k===i); d.setAttribute('aria-current', k===i); });
+}
+function earnToggle(){
+  S.earnPaused = !S.earnPaused;
+  const b = document.getElementById('earnPause');
+  if(b){ b.setAttribute('aria-label', S.earnPaused?'Play earnings examples':'Pause earnings examples'); b.innerHTML = ic(S.earnPaused?'play':'pause',16); }
+}
+setInterval(()=>{
+  const e = document.querySelector('.earn');
+  if(!e || S.earnPaused || e.matches(':hover') || e.contains(document.activeElement)) return;
+  earnShow((S.earnI+1) % EARN.length);
+}, 2800);
+// Money fields: step by ₹1 or type the amount directly
+const MONEY_LABEL = {price:'Price per day', deposit:'Refundable deposit'};
+function moneyField(key, min){
+  const name = MONEY_LABEL[key] || key;
+  return `<div class="stepper tight" role="group" aria-label="${name}"><button aria-label="Decrease ${name.toLowerCase()} by 1 rupee" onclick="setAmt('${key}',L().${key}-1,${min})">${ic('minus',16)}</button>
+    <label class="amt"><span aria-hidden="true">₹</span><input type="number" inputmode="numeric" min="${min}" aria-label="${name} in rupees" value="${L()[key]}" onchange="setAmt('${key}',+this.value,${min})"></label>
+    <button aria-label="Increase ${name.toLowerCase()} by 1 rupee" onclick="setAmt('${key}',L().${key}+1,${min})">${ic('plus',16)}</button></div>`;
+}
+// Suggested price from paid listings nearby: same kind of item if the name matches, otherwise same category
+function priceSuggestion(){
+  const words = L().name.toLowerCase().split(/\W+/).filter(w=>w.length>3);
+  let pool = ITEMS.filter(i=>i.price>0 && words.some(w=>(i.name+' '+i.kw).toLowerCase().includes(w)));
+  let label = L().name.trim() ? L().name.trim().toLowerCase().replace(/s$/,'')+'s' : 'items';
+  if(pool.length<2){ pool = ITEMS.filter(i=>i.price>0 && i.cat===L().cat); label = L().cat.toLowerCase()+' items'; }
+  if(!pool.length) pool = ITEMS.filter(i=>i.price>0);
+  const p = pool.map(i=>i.price).sort((a,b)=>a-b);
+  const mid = Math.round(p.reduce((a,b)=>a+b,0)/p.length/10)*10;
+  return {lo:p[0], hi:p[p.length-1], mid, n:p.length, label};
+}
+function setAmt(key, v, min){ L()[key]=Math.max(min, Math.round(v)||min); upd(); }
+function lhead(step, title){
+  return `<div class="topbar"><button class="iconbtn" aria-label="Back" onclick="back()">${ic('left')}</button><div class="grow"><div class="small" style="text-align:center">Step ${step} of 4</div><div class="progress mt8" style="margin:8px 20px 0" role="progressbar" aria-label="Listing progress" aria-valuemin="1" aria-valuemax="4" aria-valuenow="${step}"><i style="width:${step*25}%"></i></div></div><button class="iconbtn" aria-label="Exit listing" onclick="tab('home')">${ic('x')}</button></div>
+  <div class="px mt8"><h1 style="font-size:25px">${title}</h1></div>`;
+}
+function toggleSet(set, v){ set.has(v)?set.delete(v):set.add(v); upd(); }
+function toggleBlock(d){ const b=L().blocked; const i=b.indexOf(d); i>=0?b.splice(i,1):b.push(d); upd(); }
+
+SCREENS.lend = () => `<div class="scroll">
+  <div class="px" style="padding-top:6px">
+    <h1>Lend something</h1>
+    <p class="sub mt8">Turn things you rarely use into help for neighbours, and earn a little if you like.</p>
+    <section class="earn mt20" aria-roledescription="carousel" aria-label="Earnings examples">
+      <div class="earn-track" id="earnTrack" style="transform:translateX(-${S.earnI*100}%)">${EARN.map(([i,item,amt,how],k)=>`
+        <div class="earn-slide" role="group" aria-roledescription="slide" aria-label="${k+1} of ${EARN.length}" aria-hidden="${k!==S.earnI}"><div class="row g12"><div class="iconcircle lime">${ic(i,20)}</div><div class="small" style="color:rgba(255,255,255,.65)">Lending a ${item}</div></div>
+        <div style="font-size:14px;color:rgba(255,255,255,.75);margin-top:16px">You can earn</div>
+        <div style="font-size:24px;font-weight:600;margin-top:2px">${amt} a month</div>
+        <p style="font-size:13px;color:rgba(255,255,255,.65);margin-top:6px;line-height:1.5">If it's lent ${how} in Powai.</p></div>`).join('')}
+      </div>
+      <div class="earn-dots" id="earnDots">${EARN.map((e,k)=>`<button class="${k===S.earnI?'on':''}" aria-label="Show example ${k+1}: ${e[1]}" aria-current="${k===S.earnI}" onclick="earnShow(${k})"><i></i></button>`).join('')}</div>
+      <div class="earn-ctrl"><button id="earnPause" aria-label="${S.earnPaused?'Play':'Pause'} earnings examples" onclick="earnToggle()">${ic(S.earnPaused?'play':'pause',16)}</button></div>
+    </section>
+    <h2 class="mt28">How it works</h2>
+    <div class="mt16">${timeline([
+      ['done','List in about 2 minutes','Photos, condition and your price. Free is fine too.'],
+      ['done','You approve every request','See the borrower\'s profile and reviews before you say yes.'],
+      ['done','Condition is recorded both ways','Photos at pickup and return. Deposits cover the gap if needed.'],
+    ])}</div>
+    <div class="notice grey mt20">${ic('lock',18)}<span>Your exact address is only shared after you accept a request.</span></div>
+    <button class="btn block mt24" onclick="go('l1')">Start listing ${ic('arrow',18)}</button>
+  </div>
+  </div>
+  ${tabbar('lend')}`;
+
+SCREENS.l1 = () => `${lhead(1,'What are you lending?')}
+  <div class="scroll" style="padding-top:16px">
+    <div class="px">
+      <div class="row between"><h3>Photos</h3><span class="small">${L().photos} added · at least 2</span></div>
+      <div class="mt12">${slots(L().photos,'L().photos=Math.min(4,L().photos+1);upd()')}</div>
+      <p class="small mt8">Show the item from the front, the sides and any marks.</p>
+      <div class="field mt24"><label>Item name <span style="color:#c62f2f" aria-hidden="true">*</span><span class="sr-only">(required)</span></label><input aria-required="true" value="${L().name}" placeholder="For example, cordless vacuum cleaner" oninput="L().name=this.value;document.getElementById('l1next').disabled=!this.value.trim()"></div>
+      <h3 class="mt24">Category</h3>
+      <div class="tagrow mt12">${CATS.slice(1).map(([c,i])=>`<button class="chip ${L().cat===c?'on':''}" onclick="L().cat='${c}';upd()">${ic(i,16)}${c}</button>`).join('')}</div>
+      <div class="field mt24"><label>Short description (optional)</label><textarea placeholder="Brand, model, size, anything useful"></textarea></div>
+    </div>
+  </div>
+  <div class="actionbar"><button class="btn block" id="l1next" ${L().name.trim()?'':'disabled'} onclick="go('l2')">Condition ${ic('arrow',18)}</button></div>`;
+
+SCREENS.l2 = () => {
+  const conds=[['Like new','Barely used, no marks'],['Good','Minor signs of use, works perfectly'],['Fair','Visible wear, works fine']];
+  const acc=['Charger','Nozzles','Hose','Wall mount','Manual','Carry bag'];
+  return `${lhead(2,'How is its condition?')}
+  <div class="scroll" style="padding-top:16px">
+    <div class="px">
+      <div class="col g8">${conds.map(([c,d])=>`<button class="opt ${L().condition===c?'on':''}" onclick="L().condition='${c}';upd()"><span class="radio"></span><span class="grow"><span class="bold" style="display:block;font-size:15px">${c}</span><span class="small">${d}</span></span></button>`).join('')}</div>
+      <h3 class="mt24">Does it work fully?</h3>
+      <div class="seg mt12"><button class="${L().working==='full'?'on':''}" onclick="L().working='full';upd()">Fully working</button><button class="${L().working==='minor'?'on':''}" onclick="L().working='minor';upd()">Minor issues</button></div>
+      <div class="field mt16"><label>Known defects ${L().working==='minor'?'':'(optional)'}</label><textarea placeholder="For example, the hose clip is cracked but holds fine" oninput="L().defects=this.value">${L().defects}</textarea></div>
+      <h3 class="mt24">What's included?</h3>
+      <div class="tagrow mt12">${acc.map(a=>`<button class="chip sm ${L().included.has(a)?'on':''}" onclick="toggleSet(L().included,'${a}')">${L().included.has(a)?ic('check',14):''}${a}</button>`).join('')}<button class="chip sm outline">${ic('plus',14)}Add</button></div>
+    </div>
+  </div>
+  <div class="actionbar"><button class="btn block" onclick="go('l3')">Lending terms ${ic('arrow',18)}</button></div>`;
+};
+
+SCREENS.l3 = () => {
+  const l=L(); const rules=['Return cleaned','Handle with care','Pickup only','No lending onward'];
+  const step = (k, delta, min) => `${k}=Math.max(${min},${k}+${delta});upd()`;
+  return `${lhead(3,'Set your terms')}
+  <div class="scroll" style="padding-top:16px">
+    <div class="px">
+      <div class="seg"><button class="${l.mode==='fee'?'on':''}" onclick="L().mode='fee';upd()">Charge a fee</button><button class="${l.mode==='free'?'on':''}" onclick="L().mode='free';upd()">Lend for free</button></div>
+      ${l.mode==='fee'?`<div class="card mt16"><div class="row between g8"><div class="bold">Price per day</div>
+        ${moneyField('price',1)}</div>
+        ${(()=>{ const s=priceSuggestion(); return `<div class="notice lime mt16" style="align-items:center">${ic('spark',18)}<span class="grow">Suggested <b>${money(s.mid)} a day</b>. ${s.n} similar ${s.label} nearby lend for ${money(s.lo)} to ${money(s.hi)}.</span>${l.price!==s.mid?`<button class="chip sm" style="background:#fff;flex:none" onclick="setAmt('price',${s.mid},1)">Use ${money(s.mid)}</button>`:''}</div>`; })()}
+        </div>`:
+        `<div class="notice lime mt16">${ic('heart',18)}<span>Free items get more requests. You still approve every borrower.</span></div>`}
+      <div class="card mt12">
+        <div class="row between"><div><div class="bold">Refundable deposit</div><div class="small mt4">Returned after a good return</div></div><button class="switch ${l.depositOn?'on':''}" onclick="L().depositOn=!L().depositOn;upd()"></button></div>
+        ${l.depositOn?`<div class="row between mt16"><span class="small">Amount</span>${moneyField('deposit',1)}</div><p class="small mt8">Borrowers pay it at pickup after checking the item.</p>`:''}
+      </div>
+      <div class="card mt12"><div class="row between"><div><div class="bold">Longest borrow</div><div class="small mt4">Per request</div></div>
+        <div class="stepper"><button aria-label="Fewer days" onclick="${step('L().maxDays',-1,1)}">${ic('minus',16)}</button><b aria-live="polite">${l.maxDays} ${l.maxDays>1?'days':'day'}</b><button aria-label="More days" onclick="L().maxDays=Math.min(14,L().maxDays+1);upd()">${ic('plus',16)}</button></div></div></div>
+      <h3 class="mt24">Rules for borrowers</h3>
+      <div class="tagrow mt12">${rules.map(a=>`<button class="chip sm ${l.rules.has(a)?'on':''}" onclick="toggleSet(L().rules,'${a}')">${l.rules.has(a)?ic('check',14):''}${a}</button>`).join('')}<button class="chip sm outline">${ic('plus',14)}Add rule</button></div>
+    </div>
+  </div>
+  <div class="actionbar"><button class="btn block" onclick="go('l4')">Availability ${ic('arrow',18)}</button></div>`;
+};
+
+SCREENS.l4 = () => `${lhead(4,'When and where?')}
+  <div class="scroll" style="padding-top:16px">
+    <div class="px">
+      <h3>Block dates you need it</h3>
+      <p class="small mt4">Everything else is open for requests. You can change this anytime.</p>
+      <div class="mt12">${calendar('lend')}</div>
+      <div class="legend"><span><i style="box-shadow:inset 0 0 0 1.5px #ddd"></i>Open for requests</span><span><i style="background:#5c5c5c"></i>Blocked by you</span></div>
+      <h3 class="mt24">Pickup</h3>
+      <div class="field mt12"><label>Pickup area</label><input value="${L().area}" oninput="L().area=this.value"></div>
+      <div class="notice grey mt8">${ic('lock',18)}<span>Borrowers only see the neighbourhood. Your flat number is shared after you accept.</span></div>
+      <h3 class="mt24">Preferred pickup time</h3>
+      <div class="tagrow mt12">${SLOTS.map(([id,l,t])=>`<button class="chip sm ${L().slot===id?'on':''}" onclick="L().slot='${id}';upd()">${l}, ${t}</button>`).join('')}</div>
+      <div class="field mt16"><label>Instructions (optional)</label><textarea placeholder="For example, ring the bell at the B wing lobby" oninput="L().instr=this.value">${L().instr}</textarea></div>
+    </div>
+  </div>
+  <div class="actionbar"><button class="btn block" onclick="go('l5')">Preview listing ${ic('arrow',18)}</button></div>`;
+
+function lendItem(){
+  const l=L();
+  return {id:'new', name:l.name||'Cordless vacuum cleaner', cat:l.cat, price:l.mode==='free'?0:l.price, deposit:l.depositOn?l.deposit:0, dist:0, area:l.area.split(',')[0], rating:0, reviews:0, owner:'o1', status:'now', availText:'Available now', tint:'#e9ede4', img:''};
+}
+SCREENS.l5 = () => {
+  const l=L(), it=lendItem();
+  const sec = (t, v, s) => `<div class="listrow" style="align-items:flex-start"><div class="grow"><div class="small">${t}</div><div class="bold mt4" style="font-size:14.5px;line-height:1.4">${v}</div></div><button class="iconbtn sm" aria-label="Edit ${t.toLowerCase()}" onclick="go('${s}')">${ic('edit',16)}</button></div>`;
+  return `<div class="topbar"><button class="iconbtn" aria-label="Back" onclick="back()">${ic('left')}</button><div class="ttl">Preview</div><div class="spacer44"></div></div>
+  <div class="scroll" style="padding-top:0">
+    <div class="px">
+      <p class="sub">This is how neighbours will see your item.</p>
+      <div class="card mt16" style="padding:14px">
+        ${media(it,'','height:190px;border-radius:20px')}
+        <div class="row between mt12"><h3>${it.name}</h3><span class="badge b-lime">New</span></div>
+        <div class="row between mt8"><span class="price">${priceText(it)}</span><span class="meta">${ic('pin',13)}${it.area}</span></div>
+        <div class="mt8">${avail(it)}</div>
+      </div>
+      <div class="mt16">
+        ${sec('Photos and category', `${l.photos} photos · ${l.cat}`, 'l1')}
+        ${sec('Condition', `${l.condition}, ${l.working==='full'?'fully working':'minor issues'}${l.included.size?` · Includes ${[...l.included].join(', ').toLowerCase()}`:''}`, 'l2')}
+        ${sec('Terms', `${it.price?money(it.price)+' a day':'Free'} · ${it.deposit?money(it.deposit)+' deposit':'No deposit'} · Up to ${l.maxDays} days`, 'l3')}
+        ${sec('Rules', [...l.rules].join(', ') || 'None', 'l3')}
+        ${sec('Availability and pickup', `${l.blocked.length} dates blocked · ${slotLabel(l.slot)[1]} pickup in ${it.area}`, 'l4')}
+      </div>
+      ${l.photos<2?`<div class="notice amber mt16">${ic('camera',18)}<span>Add at least 2 photos so borrowers know what to expect.</span></div>`:''}
+    </div>
+  </div>
+  <div class="actionbar"><button class="btn block" ${l.photos<2?'disabled':''} onclick="L().published=true;S.history=['home'];replace('l6')">Publish listing</button></div>`;
+};
+SCREENS.l6 = () => {
+  const it=lendItem();
+  return `<div class="scroll" style="display:flex;flex-direction:column;justify-content:center">
+    <div class="px" style="text-align:center">
+      <div class="bigcheck">${ic('check',38)}</div>
+      <h1 class="mt20" style="font-size:26px">Your listing is live</h1>
+      <p class="sub mt8">Neighbours within 3 km can now find your ${it.name.toLowerCase()}. We'll notify you when someone sends a request.</p>
+    </div>
+    <div class="px mt24"><div class="lcard" style="cursor:default">${media(it,'sm')}<div class="body"><div class="name">${it.name}</div><div class="meta">${ic('pin',13)}${it.area}</div><div class="row between"><span class="price">${priceText(it)}</span><span class="badge b-ok">Live</span></div></div></div></div>
+  </div>
+  <div class="actionbar col"><button class="btn block" onclick="S.bkTab='lend';tab('bookings')">View my listings</button><button class="btn ghost block" onclick="tab('home')">Back to home</button></div>`;
+};
+
+/* ---------------- Sheets ---------------- */
+function renderSheet(){
+  const el=document.getElementById('sheetLayer');
+  const focusIdx = focusIndex(el);
+  if(!S.sheet){ el.innerHTML=''; document.getElementById('view').inert = false; return; }
+  const it=cur(), o=own(it), c=cost();
+  let h='';
+  if(S.sheet==='filters'){
+    const f=S.f;
+    h=`<div class="row between"><h2>Filters</h2><button class="link muted" onclick="S.f={dist:3,maxPrice:200,freeOnly:false,availOnly:false,sort:S.f.sort};renderSheet()">Reset</button></div>
+      <h3 class="mt24">Distance</h3>
+      <div class="tagrow mt12">${[1,2,3,5].map(d=>`<button class="chip sm ${f.dist===d?'on':''}" onclick="S.f.dist=${d};renderSheet()">Within ${d} km</button>`).join('')}</div>
+      <h3 class="mt24">Max price per day</h3>
+      <div class="tagrow mt12">${[[50,'Up to ₹50'],[100,'Up to ₹100'],[150,'Up to ₹150'],[200,'Any price']].map(([v,l])=>`<button class="chip sm ${f.maxPrice===v?'on':''}" onclick="S.f.maxPrice=${v};renderSheet()">${l}</button>`).join('')}</div>
+      <h3 class="mt24">Sort by</h3>
+      <div class="tagrow mt12">${[['distance','Nearest'],['price','Lowest price'],['rating','Top rated']].map(([k,l])=>`<button class="chip sm ${f.sort===k?'on':''}" onclick="S.f.sort='${k}';renderSheet()">${l}</button>`).join('')}</div>
+      <div class="divider mt24"></div>
+      <div class="row between" style="padding:6px 0"><div><div class="bold">Available now</div><div class="small">Hide items that are booked</div></div><button class="switch ${f.availOnly?'on':''}" onclick="S.f.availOnly=!S.f.availOnly;renderSheet()"></button></div>
+      <div class="divider"></div>
+      <div class="row between" style="padding:6px 0"><div><div class="bold">Free items only</div><div class="small">Neighbours lending at no charge</div></div><button class="switch ${f.freeOnly?'on':''}" onclick="S.f.freeOnly=!S.f.freeOnly;renderSheet()"></button></div>
+      <button class="btn block mt24" onclick="closeSheet();upd()">Show ${filteredItems().length} results</button>`;
+  }
+  if(S.sheet==='pay'){
+    h=`<h2>Pay to confirm</h2><p class="sub mt4">${it.name} · ${range(S.start,S.end)}</p>
+      <div class="card mt16"><div class="kv total" style="padding-top:4px"><span class="k">Borrowing fee <span class="small">${dayCount(c.n)}</span></span><span class="v">${money(c.fee)}</span></div>
+      ${c.dep?`<p class="small mt4">The ${money(c.dep)} refundable deposit is paid at pickup, after you check the item.</p>`:''}</div>
+      <h3 class="mt20">Pay with</h3>
+      <div class="col g8 mt12">${[['upi','UPI'],['card','Debit or credit card'],['nb','Net banking']].map(([k,l])=>`<button class="opt ${S.payMethod===k?'on':''}" style="padding:14px 16px" onclick="S.payMethod='${k}';renderSheet()"><span class="radio"></span><span class="bold" style="font-size:14.5px">${l}</span></button>`).join('')}</div>
+      <p class="small mt12">Payment gateway is not part of this prototype.</p>
+      <button class="btn accent block mt20" onclick="confirmBooking('Payment received. Booking confirmed.')">Pay ${money(c.fee)}</button>`;
+  }
+  if(S.sheet==='cancelReq'){
+    h=`<h2>Cancel this request?</h2><p class="sub mt8">You haven't been charged. Your dates will be released and ${o.first} will be notified.</p>
+      <button class="btn block mt24" onclick="S.stage='cancelled';closeSheet();upd()">Yes, cancel request</button><button class="btn ghost block mt12" onclick="closeSheet()">Keep request</button>`;
+  }
+  if(S.sheet==='cancelBooking'){
+    h=`<h2>Cancellation policy</h2>
+      <div class="mt16">${[['More than 24 hours before pickup','Full refund of '+money(c.fee)],['Within 24 hours of pickup',money(Math.min(50,c.fee))+' cancellation fee, the rest refunded'],['Lender cancels','Full refund, always'],['Item unavailable at pickup','Full refund']].map(([a,b])=>`<div class="listrow" style="align-items:flex-start"><div class="grow"><div class="bold" style="font-size:14px">${a}</div><div class="small mt4">${b}</div></div></div>`).join('')}</div>
+      <button class="btn ghost block mt20" onclick="S.stage='cancelled';S.sheet=null;tab('bookings');toast('Booking cancelled. Full refund started.')">Cancel booking</button><button class="btn block mt12" onclick="closeSheet()">Keep booking</button>`;
+  }
+  if(S.sheet==='extend'){
+    const opts=[S.end+1,S.end+2].filter(d=>d<=DAYS_IN_MONTH);
+    const extra = it.price*((S.extTo||S.end+1)-S.end);
+    const availOk = d => dayState(d,it)==='ok' && (d-S.start+1)<=it.maxDays+2;
+    h=`<h2>Request extension</h2><p class="sub mt4">Current return date: ${dt(S.end)}, 8 pm</p>
+      <h3 class="mt20">Return instead on</h3>
+      <div class="col g8 mt12">${opts.map(d=>{const ok=availOk(d);return `<button class="opt ${S.extTo===d?'on':''}" style="padding:14px 16px;${ok?'':'opacity:.45'}" ${ok?'':'disabled'} onclick="S.extTo=${d};renderSheet()"><span class="radio"></span><span class="grow bold" style="font-size:14.5px">${dt(d)}</span><span class="small">${ok?`+${d-S.end} ${d-S.end>1?'days':'day'}`:'Not available'}</span></button>`}).join('')}</div>
+      <div class="card mt16"><div class="kv"><span class="k">Additional fee <span class="small">${money(it.price)} × ${(S.extTo||S.end+1)-S.end}</span></span><span class="v">${money(extra)}</span></div><p class="small mt4">Charged only if ${o.first} approves.</p></div>
+      <div class="notice grey mt12">${ic('info',18)}<span>Your original due date stays until ${o.first} approves.</span></div>
+      <button class="btn block mt20" onclick="S.ext='pending';closeSheet();upd();toast('Extension request sent to ${o.first}')">Send extension request</button>`;
+  }
+  if(S.sheet==='waiting'){
+    h=`<div style="text-align:center;padding:20px 0 10px"><div class="spinner"></div><h2 class="mt20">Waiting for ${o.first} to confirm</h2><p class="sub mt8">${S.waiting==='pickup'?`${c.dep?`Deposit of ${money(c.dep)} paid. `:''}${o.first} confirms the handover on their phone. Your borrow starts right after.`:`${o.first} checks the item and confirms. Your deposit is released right after.`}</p></div>`;
+  }
+  el.innerHTML = `<div class="scrim" aria-hidden="true" onclick="${S.sheet==='waiting'?'':'closeSheet();upd()'}"></div><div class="sheet" role="dialog" aria-modal="true" tabindex="-1"><div class="grab" aria-hidden="true"></div>${h}</div>`;
+  // 4.1.2 / 2.4.3: a labelled modal dialog; the screen behind it is inert and focus moves into it
+  const sh = el.querySelector('.sheet'), title = sh.querySelector('h2');
+  if(title){ title.id='sheetTitle'; sh.setAttribute('aria-labelledby','sheetTitle'); }
+  if(S.waiting) sh.setAttribute('aria-busy','true');
+  a11y(sh);
+  document.getElementById('view').inert = true;
+  if(!restoreFocus(sh, focusIdx)) sh.focus({preventScroll:true});
+}
+
+/* ---------------- Side panels ---------------- */
+const FLOW = [
+  ['Borrower journey', [['onboard','Welcome'],['home','Home'],['search','Search results'],['filters','Filters'],['item','Item details'],['dates','Select dates'],['summary','Review request'],['pending','Request status'],['confirmed','Booking confirmed'],['pickup','Pickup and handover'],['active','Active borrow'],['extend','Extension request'],['return','Return'],['complete','Completed and review']]],
+  ['Lender journey', [['lend','Lend something'],['l1','Item and photos'],['l2','Condition'],['l3','Lending terms'],['l4','Availability and pickup'],['l5','Preview'],['l6','Published']]],
+  ['Other screens', [['bookings','Bookings'],['notifs','Notifications'],['profile','Profile']]],
+];
+const NOTES = {
+  onboard:['Entry','Welcome','Quickly understand what the app does.',['Leads with access, not ownership.','Two clear paths from the first screen: borrow or lend.']],
+  home:['Entry','Home','Find what they need quickly.',['Search first, with category shortcuts.','Distance, price, rating and availability on every card so options compare without opening them.','A seasonal prompt ties to the primary scenario: a deep-clean before a festive season.']],
+  search:['Discovery and refinement','Search results','Find nearby available options and narrow them down.',['Sorted by distance by default.','Each card shows price per day, distance, rating, owner and availability.','The map shows approximate areas only.','Empty state offers a wider radius instead of a dead end.']],
+  filters:['Refinement','Filters','Narrow down suitable items.',['Distance, price, availability and free items.','Sort by distance, price or rating.']],
+  item:['Evaluation','Item details','Check price, condition, owner and details.',['Trust through transparency: condition, included parts, rules, owner profile and reviews before committing.','Fee and refundable deposit are shown separately.','Only the neighbourhood is shown until the booking is confirmed.']],
+  dates:['Decision','Select dates','Know if the item is free on the required dates.',['Availability is checked across the whole period.','Unavailable and on-hold dates cannot be selected.','When dates are taken, similar items free on those dates are suggested.','The lender\'s maximum period is enforced.']],
+  summary:['Decision','Review request','Know exactly what they are committing to.',['Duration and total cost shown clearly, split by when each part is paid.','The fee is paid only after the lender accepts.','The deposit is paid at pickup, only after the borrower has checked the item.','Cancellation rules visible before committing.','A path to cheaper alternatives if the cost is too high.']],
+  pending:['Request and waiting','Request status','Know the status and what happens next.',['Request to borrow keeps the lender in control.','The lender has 12 hours to respond, dates are held meanwhile.','Declined or expired requests cost nothing and release the dates.','Use the controls below to see each outcome.']],
+  confirmed:['Confirmation','Booking confirmed','Know pickup details and next steps.',['Exact address is revealed only after the booking is confirmed.','Shows the fee as paid and the deposit as due at pickup.','Coordination through in-app chat or a masked call.','Sets expectations for the condition check at pickup.']],
+  pickup:['Collection','Pickup and handover','Make sure the item condition is recorded.',['Photos document condition, with an optional notes box for anything unusual.','The borrower pays the deposit only after checking the item.','The lender then confirms the handover.']],
+  active:['Borrowing','Active borrow','Know the due date and borrowing details.',['Due date and time left are the most prominent information.','Reminders a day before, on the due date and when overdue.','Return, extend, message and report are one tap away.']],
+  extend:['Borrowing','Extension request','Keep the item a little longer.',['Extensions need lender approval and availability.','Extra cost is shown before sending.','The original due date stays until approved.']],
+  return:['Return','Return','Confirm return and condition.',['Return photos mirror the pickup photos, with optional notes.','The lender confirms receipt before the deposit is released.']],
+  complete:['Completion','Completed and review','Close the transaction and give feedback.',['Deposit refund status is explicit.','Reviews come only from completed transactions.']],
+  bookings:['Tracking','Bookings','See every booking and its state.',['Pending, confirmed, active, completed, declined and expired states are visually distinct.','Lenders review incoming requests with the borrower\'s profile and note.']],
+  notifs:['Updates','Notifications','Know what changed without opening every booking.',['Each notification opens the screen it is about.','Unread items are marked with a dot.']],
+  profile:['Trust','Profile','See how others will see you.',['Verification, rating and history build trust in both directions.']],
+  lend:['Lend entry','Lend something','Understand the process.',['Explains control and protection before asking for any effort.','Rotating earnings examples for different items show what is realistic.']],
+  l1:['Item details and photos','Item and photos','Easy input without excessive fields.',['Item name is required; photos and category are quick taps.','Description is optional.']],
+  l2:['Condition','Condition','Set realistic expectations.',['Three clear condition levels.','Defects and included accessories set expectations for the handover checklist.']],
+  l3:['Lending terms','Lending terms','Keep control over terms.',['Charge a fee or lend for free.','Price and deposit can be typed directly or adjusted by ₹1.','Optional deposit and a maximum period.','A nearby price hint reduces guesswork.']],
+  l4:['Availability and pickup','Availability and pickup','Avoid conflicts with personal use.',['Lender blocks the dates they need the item.','Only the neighbourhood is public; the exact address is shared after acceptance.']],
+  l5:['Preview','Preview','Check accuracy before publishing.',['Shows the card exactly as borrowers see it.','Each section can be edited in place.']],
+  l6:['Publish','Published','Confirm the listing is live.',['Clear next step: requests arrive in Bookings, under Lending.']],
+};
+const KEY_SCREENS = ['home','item','dates','summary','pending','pickup','active','return','l3','l4'];
+function currentKey(){ if(S.sheet==='filters') return 'filters'; if(S.sheet==='extend') return 'extend'; return S.screen; }
+function renderSide(){
+  const k=currentKey();
+  let n=0;
+  document.getElementById('sideLeft').innerHTML = `<div class="brand">Neighbourhood borrowing</div><div class="brand-sub">Interactive prototype. Use the phone, or jump to any screen.</div>` +
+    FLOW.map(([g,items])=>`<div class="navgroup"><h4>${g}</h4>${items.map(([id,l])=>{n++;return `<button class="navlink ${k===id?'on':''}" ${k===id?'aria-current="step"':''} onclick="jump('${id}')"><span class="n" aria-hidden="true">${String(n).padStart(2,'0')}</span>${l}</button>`}).join('')}</div>`).join('');
+  const nt = NOTES[k]||NOTES.home;
+  let demo='';
+  if(S.screen==='pending'){
+    demo=`<div class="demo"><p>Simulate the lender's response</p>
+      <button class="pri" onclick="S.stage='accepted';S.sheet=null;upd();toast('${own().first} accepted your request')">Lender accepts</button>
+      <button onclick="S.stage='declined';S.sheet=null;upd();toast('${own().first} declined. You were not charged.','x')">Lender declines</button>
+      <button onclick="S.stage='expired';S.sheet=null;upd()">No response in 12 hours</button>
+      <button onclick="S.stage='pending';S.sheet=null;upd()">Reset to pending</button></div>`;
+  }
+  if(S.screen==='active'){
+    demo=`<div class="demo"><p>Simulate events</p>
+      ${S.ext==='pending'?`<button class="pri" onclick="S.extDays=S.extTo-S.end;S.end=S.extTo;S.ext='approved';upd();toast('Extension approved')">Lender approves extension</button><button onclick="S.ext='declined';upd()">Lender declines extension</button>`:''}
+      <button onclick="toast('Reminder: ${cur().name} is due back tomorrow by 8 pm','bell')">Show due tomorrow reminder</button></div>`;
+  }
+  if(S.screen==='bookings' && S.bkTab==='lend' && S.incoming!=='pending'){
+    demo=`<div class="demo"><button onclick="S.incoming='pending';upd()">Reset incoming request</button></div>`;
+  }
+  // Design notes only on the key screens; the others show just their demo controls, if any
+  if(!KEY_SCREENS.includes(k)){ document.getElementById('sideRight').innerHTML = demo; return; }
+  document.getElementById('sideRight').innerHTML = `<div class="note-stage">${nt[0]}</div><div class="note-title">${nt[1]}</div>
+    <div class="note-label">What the user needs</div><div class="note-need">${nt[2]}</div>
+    ${nt[3].length?`<div class="note-label">Design decisions</div><ul class="note-list">${nt[3].map(x=>`<li>${x}</li>`).join('')}</ul>`:''}${demo}`;
+}
+function ensureBooking(){ S.itemId='v1'; if(!S.start){S.start=5;S.end=6;} if(!S.end) S.end=S.start; }
+function jump(id){
+  S.sheet=null; S.waiting=null;
+  const borrowHist={search:['home'],item:['home','search'],dates:['home','item'],summary:['home','item','dates'],pickup:['bookings','confirmed'],return:['bookings','active']};
+  const lendHist={l1:['lend'],l2:['lend','l1'],l3:['lend','l1','l2'],l4:['lend','l1','l2','l3'],l5:['lend','l1','l2','l3','l4'],l6:['home']};
+  if(id==='filters'){ S.history=['home']; S.screen='search'; render(); sheet('filters'); return; }
+  if(id==='extend'){ ensureBooking(); S.stage='active'; S.ext=null; S.history=['bookings']; S.screen='active'; render(); S.extTo=S.end+1; sheet('extend'); return; }
+  if(['item','dates','summary','pending','confirmed','pickup','active','return','complete'].includes(id)) ensureBooking();
+  if(id==='search'){ S.q='Vacuum cleaner'; S.cat='All'; }
+  if(id==='pending') S.stage='pending';
+  if(id==='confirmed') S.stage='confirmed';
+  if(id==='pickup'){ S.stage='confirmed'; S.pk=freshPk(); }
+  if(id==='active') S.stage='active';
+  if(id==='return'){ S.stage='active'; S.rt=freshPk(); }
+  if(id==='complete'){ S.stage='completed'; S.reviewDone=false; S.stars=0; }
+  if(id==='l6') L().published=true;
+  if(/^l[2-6]$/.test(id) && !L().name.trim()){ L().name='Cordless vacuum cleaner'; if(L().photos<2) L().photos=3; }
+  S.history = borrowHist[id] || lendHist[id] || (['pending','confirmed','active','complete'].includes(id)?['bookings']:[]);
+  S.screen=id; render();
+}
+
+/* ---------------- Scale to fit ---------------- */
+function fit(){
+  const s=Math.min(1,(window.innerHeight-40)/868, (window.innerWidth-40)/414);
+  document.getElementById('deviceWrap').style.zoom = s;
+}
+// Screenshot mode for the deck: prototype.html#shot=item renders one screen, device only, no side panels
+const SHOT = (location.hash.match(/shot=(\w+)/)||[])[1];
+if(SHOT){
+  document.body.classList.add('shot');
+  jump(SHOT);
+  const pre = {dates:()=>{S.start=null;S.end=null;pickDay(5);pickDay(6);}, pickup:()=>{S.pk.photos=2;upd();}, l3:()=>{L().name='Cordless vacuum cleaner';upd();}, bookings:()=>{S.bkTab='lend';upd();}};
+  if(pre[SHOT]) pre[SHOT]();
+  document.querySelector('.view')?.classList.remove('enter');
+} else { window.addEventListener('resize', fit); fit(); render(); }
+</script>
+</body>
+</html>
